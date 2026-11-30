@@ -9,3 +9,25 @@ validation negatives = curated calm windows (the stated circularity)
   pi=0.05  AUC 0.6994   EVENT recall 0.0217   (876s)
   pi=0.1   AUC 0.7118   EVENT recall 0.0580   (1728s)
   pi=0.2   AUC 0.6969   EVENT recall 0.0507   (2520s)
+  pi=0.3   AUC 0.7035   EVENT recall 0.0580   (3238s)
+
+==============================================================================
+THE SAME GATE, APPLIED TO THE TUNED ARM
+==============================================================================
+          model   pi    AUC  PR-AUC    FPR  window recall  EVENT recall
+3.4b nnPU tuned 0.05 0.6994  0.1102 0.0356         0.0355        0.0217
+3.4b nnPU tuned 0.10 0.7118  0.1228 0.0356         0.0747        0.0580
+3.4b nnPU tuned 0.20 0.6969  0.1099 0.0356         0.0646        0.0507
+3.4b nnPU tuned 0.30 0.7035  0.1219 0.0356         0.0874        0.0580
+
+  best tuned arm pi=0.1: event recall 0.0580, delta vs baseline -0.0483, threshold 0.0724
+  DOES NOT CLEAR the gate
+
+chosen settings, most common:
+lr      wd    
+0.0030  0.0100    27
+        0.0010     7
+        0.0001     3
+0.0003  0.0001     1
+        0.0100     1
+median chosen epochs 245

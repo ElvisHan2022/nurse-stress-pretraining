@@ -1,0 +1,38 @@
+
+==============================================================================
+PHASE 4.1 - PRETRAINING CORPUS AT 4 Hz
+==============================================================================
+
+609 sessions, 15 participants, 1,252 h
+all participants included; pretraining has no label requirement
+
+    100/609  (75s)
+    200/609  (138s)
+    300/609  (185s)
+    400/609  (210s)
+    500/609  (289s)
+    600/609  (359s)
+
+built in 363s
+corpus  17,779,573 samples x 5 channels = 356 MB
+        1,234.7 usable hours from 515 sessions
+
+==============================================================================
+Channel coverage after non-wear removal and normalisation
+==============================================================================
+
+            NaN %  median    p1    p99
+eda          6.84   0.000 -2.15  10.00
+hr           6.94  -0.017 -1.70   3.75
+acc_mag      6.83  -0.002 -6.78  10.00
+acc_sd       6.83  -0.007 -0.60  10.00
+temp_delta   7.51  -0.047 -3.30   3.56
+
+p1/p99 inside the clip bounds confirms causal_z_safe is holding.
+
+==============================================================================
+FROZEN
+==============================================================================
+
+  derived/pretrain_corpus_4hz.npz   (17779573, 5)
+  derived/pretrain_index_4hz.parquet 515 sessions

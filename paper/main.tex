@@ -17,6 +17,8 @@
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
 
 \input{numbers_cr}
 \newcommand{\CodeURL}{\PEND{\url{https://github.com/ElvisHan2022/nurse-stress-pretraining}}}
@@ -51,10 +53,10 @@ designed to fail, set a baseline on hand-crafted features, compare three ways of
 using the labels including a tuned positive-unlabelled learner, and pretrain an
 encoder by masked reconstruction at both one sample per second and the 4 Hz
 native rate of skin conductance, measuring with repeated runs how many labels
-each saves. \PEND{Ultimately we find that, at the scale of this dataset,
-pretraining at either rate performs no better than an untrained network at any
-label count from 25 to 138 episodes, and that no treatment of the labels
-improves on the baseline}, suggesting that for data collected this way the
+each saves. Ultimately we find that, at the scale of this dataset,
+pretraining at either rate gains no more than $\SweepBestGain$ AUC over an
+untrained network at any label count, less than the variation between repeated
+runs, and that no treatment of the labels improves on the baseline, suggesting that for data collected this way the
 missing calm periods limit what any model can show, and that recording them may
 matter at least as much as larger models. Along the way we show that the labels
 mark a real change in one channel only, with skin conductance rising at the
@@ -122,8 +124,36 @@ fawaz2019, fawaz2020} and easy to leave out in a way that flatters a deep model
 wrong. Section \ref{sec:labels} asks whether the labels mark anything
 physiological, Section \ref{sec:negatives} builds the comparison group, Sections
 \ref{sec:baseline} and \ref{sec:pu} measure the baseline and the alternatives
-to it, and Section \ref{sec:ssl} tests a learned representation. Code to
-reproduce every number is at \CodeURL.
+to it, and Section \ref{sec:ssl} tests a learned representation. Figure
+\ref{fig:chain} gives the argument in one line. Code to reproduce every number
+is at \CodeURL.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  q/.style={draw, rounded corners=2pt, align=center, text width=1.93cm,
+            minimum height=1.75cm, inner sep=2.5pt, font=\scriptsize,
+            execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  >=stealth, node distance=0.21cm]
+\node[q] (a) {Do the reports mark a real change?\\[3pt]\textit{Yes, in skin
+  conductance only}};
+\node[q, right=of a] (b) {Can calm be built from unlabelled time?\\[3pt]
+  \textit{Yes, and it passes checks for movement and time}};
+\node[q, right=of b] (c) {How well does a simple model do?\\[3pt]
+  \textit{AUC 0.765, one episode in ten}};
+\node[q, right=of c] (d) {Do other uses of the labels help?\\[3pt]
+  \textit{No, all fall below the baseline}};
+\node[q, right=of d] (e) {Does pretraining help?\\[3pt]\textit{\FourHzFigure}};
+\node[q, right=of e] (f) {Can severity be predicted?\\[3pt]\textit{No, it is
+  at chance}};
+\foreach \x/\y in {a/b, b/c, c/d, d/e, e/f} \draw[->] (\x) -- (\y);
+\end{tikzpicture}
+\caption{The argument as six questions, in the order of Sections
+\ref{sec:labels} to \ref{sec:ssl}. Each answer rules out one explanation for the
+final result. Every result counts episodes (138, from 10 nurses) or nurses,
+never the 24{,}334 windows, which are not independent of one another.}
+\label{fig:chain}
+\end{figure}
 
 \section{Data, units, and what survives}
 \label{sec:data}
@@ -339,7 +369,7 @@ whole procedure with three seeds.
 \caption{Baseline at three alarm settings, with two controls. The false
 positive rate is converted to alarms per hour of wear as in Section
 \ref{sec:data}. The seed range on episode recall is almost as large as the
-estimate itself.}
+estimate itself. Recall counts the 138 episodes from 10 nurses, not windows.}
 \label{tab:baseline}
 \centering
 \small
@@ -405,7 +435,7 @@ replace.
 
 \begin{table}[t]
 \caption{Three treatments of the labels on identical folds. Recall is episode
-recall at one false alarm per hour. Both metrics are unaffected by the share of
+recall at one false alarm per hour, over 138 episodes from 10 nurses. Both metrics are unaffected by the share of
 stressed windows, so arms scored on different numbers of windows remain
 comparable.}
 \label{tab:pu}
@@ -423,10 +453,12 @@ Treatment & $\pi$ & AUC & Recall & AUC & Recall \\
 \end{table}
 
 The threshold to clear was $0.1787$, and the best alternative reached
-$\PUbestRecall$. \PEND{Every alternative is worse than the baseline rather than
-merely not better enough, and tuning moved PU to AUC $\PUtunedAUClo$ to
-$\PUtunedAUChi$ and recall $\PUtunedReclo$ to $\PUtunedRechi$} (Table
-\ref{tab:pu}).
+$\PUbestRecall$, so every alternative is worse than the baseline rather than
+merely short of the threshold (Table \ref{tab:pu}). Tuning did not change this.
+It narrowed PU's AUC to $\PUtunedAUClo$ to $\PUtunedAUChi$ but left its recall at
+$\PUtunedReclo$ to $\PUtunedRechi$, no better than the fixed setting. In 27 of
+the 40 folds it chose the largest learning rate and strongest weight decay we
+offered, trained for a median of $\PUmedianEpochs$ passes over the data.
 
 Two findings deserve a note. The curated group beat the naive one by $0.073$
 AUC. That comparison usually exposes inflation, because naive calm windows
@@ -465,7 +497,8 @@ were computed at full rate. We therefore pretrained twice, once at 1 Hz and once
 at 4 Hz, the native rate of skin conductance and temperature. The 4 Hz encoder
 has two extra layers so that it still sees about a minute of signal, which
 leaves the input rate as the only difference between the two. The corpus holds
-1{,}238 usable hours, \FourHzWindows\ two-minute windows at 4 Hz. Both encoders
+\OneHzHours\ usable hours at 1 Hz and \FourHzHours\ at 4 Hz, or \FourHzWindows\
+two-minute windows. Both encoders
 saw every nurse during pretraining, including the one later held out for
 testing, an advantage a new nurse would not provide, so the results are best
 read as favourable to pretraining at each rate. The largest wearable
@@ -482,18 +515,24 @@ chance among fifteen, $2.5$ times chance, and the 4 Hz encoder with
 $7.7$ times chance, so neither encoder has learned to recognise people.
 
 \paragraph{Label efficiency.} If pretraining helps, a pretrained network should
-beat an untrained one when labels are scarce. We trained with 25, 50, 100 and
-all 138 stressed episodes, always testing on the held-out nurse's complete data,
-and compared three versions. A linear probe reads the frozen encoder's output; a
-fine-tune also updates the encoder, at a tenth of the head's learning rate; and
-the same network starting from random weights is the control. Every cell was
-run with \SweepOneSeeds\ seeds, each drawing a different set of episodes and a
-different starting point.
+beat an untrained one when labels are scarce. We trained with 25, 50 and 100
+stressed episodes and with all of them, always testing on the held-out nurse's
+complete data, and compared three versions. A linear probe reads the frozen
+encoder's output; a fine-tune also updates the encoder, at a tenth of the head's
+learning rate; and the same network starting from random weights is the
+control. Each run was repeated with \SweepOneSeeds\ seeds, each drawing a
+different set of episodes and a different starting point. A run at 4 Hz takes
+about ten times as long, so there we trained the fine-tuned and untrained
+versions \FourHzFtWhere, and the probe at every count.
 
 \begin{table}[t]
-\caption{Pretraining as labels become scarce. AUC on held-out nurses, averaged
-over seeds; the largest spread across seeds in any cell is $\SweepMaxRange$.
-``Untrained'' is the same network from random weights.}
+\caption{Pretraining as labels become scarce. AUC pooled over the ten held-out
+nurses, averaged over \SweepOneSeeds\ seeds; the largest spread across seeds in any cell is
+$\SweepMaxRange$. ``Untrained'' is the same network from random weights.
+``All'' is \EpisodesOne\ episodes at 1 Hz and \EpisodesFour\ at 4 Hz, the
+episodes left once windows crossing a gap in the recording are dropped; with
+every episode used, the probe is identical across seeds. Dashes mark runs not
+made.}
 \label{tab:ssl}
 \centering
 \small
@@ -511,9 +550,14 @@ Episodes & Probe & Fine-tune & Untrained & Probe & Fine-tune & Untrained \\
 \end{tabular}
 \end{table}
 
-\PEND{Results paragraph for Table \ref{tab:ssl}, written once both sweeps finish.
-Largest gain of a pretrained version over the untrained one: \SweepBestGain.
-AUC ranges: 1 Hz \SweepOneLo--\SweepOneHi, 4 Hz \SweepFourLo--\SweepFourHi.}
+Pretraining did not reduce the number of labels needed at either rate (Table
+\ref{tab:ssl}). At 1 Hz the fine-tuned network beat the untrained one by
+$\GainOneFtLo$ to $\GainOneFtHi$ AUC across the four label counts. That is less
+than the $\ScratchOneSpread$ by which the untrained network alone varied between
+seeds, and the gap did not widen as labels became scarce, which is the pattern a
+saving in labels would produce. The probe on the frozen encoder fell below the
+untrained network at every count. \FourHzResult Every version at either rate stays more than a tenth of
+AUC below the hand-crafted baseline.
 
 \paragraph{Severity, which needs no calm group.} The detection results could in
 principle be blamed on our calm group. Severity cannot, because it compares
@@ -529,17 +573,27 @@ significant. The one task that does not depend on our construction fails too,
 which rules the construction out as the explanation for the rest.
 
 \section{Discussion}
+\label{sec:disc}
 
 Two results are encouraging. The reports mark a real physiological change,
 which retrospective self-report did not guarantee, and it appears in skin
 conductance at the moment a nurse says stress began. And a calm group assembled
 from unlabelled time passes every test we built to break it. Three results
 temper that. The baseline catches one episode in ten at one false alarm per
-hour, which is not a usable detector. \PEND{Nothing we tried moved it, not a
-second learner, not three treatments of the labels including a tuned one, and
-not a representation learned from 1{,}238 unlabelled hours at either sampling
-rate.} And predicting severity, which needs no constructed calm group, is at
+hour, which is not a usable detector. Nothing we tried moved it, not a second
+learner, not three treatments of the labels including a tuned one, and not a
+representation learned from \OneHzHours\ unlabelled hours at either sampling
+rate. And predicting severity, which needs no constructed calm group, is at
 chance.
+
+How large an effect could this design have seen? With 138 episodes, a test at
+the 5\% level has an 80\% chance of detecting a rise in episode recall from
+10.6\% to \PowerRecall\%, and the 95\% interval around the baseline's own
+recall runs from \RecallCILo\% to \RecallCIHi\%. A smaller gain, including the
+7.2-point threshold we set in advance, could have gone unnoticed. The
+alternatives did not fall just short of it, however. Each landed below the
+baseline, which a lack of power does not explain, and no pretrained network beat
+the untrained one by more than repeated runs of the same network differ.
 
 These results come from ten nurses in one hospital, and a much larger
 pretrained model might behave differently. What they do show is that on data
@@ -575,8 +629,8 @@ inside each fold, which costs ten times the computation, remains to be done.
 
 We set out to test pretraining on a dataset where nine-tenths of the time is
 unlabelled. Making that test fair took most of the study, because the data hold
-no record of calm. \PEND{At the scale of this dataset, pretraining at either
-sampling rate did not reduce the number of labels needed}, and no treatment of
+no record of calm. At the scale of this dataset, pretraining at either
+sampling rate did not reduce the number of labels needed, and no treatment of
 the labels improved on hand-crafted features. For wearable data collected
 through self-report, recording calm periods may matter at least as much as
 larger models.
@@ -774,9 +828,11 @@ differential performance across groups cannot be assessed at this sample size.
 All experiments run on a single laptop CPU with no GPU. Feature extraction over
 387 sessions takes 107 s. Pretraining at 1 Hz over 68k windows takes 192 s for
 twelve epochs, and the 1 Hz label-efficiency sweep takes about ten minutes per
-seed. The 4 Hz pretraining and sweep take several times longer because each
-window is four times as long. The commands for every run are in
-\texttt{tasks/run\_camera\_ready.sh}. No experiment reported here was preceded by
+seed. At 4 Hz, building the corpus takes 6 minutes, pretraining 40 minutes,
+and each fine-tuned run about ten times as long as at 1 Hz, so the 4 Hz sweep
+was split across parallel processes. The commands for every run are in
+\texttt{tasks/run\_camera\_ready.sh} and
+\texttt{tasks/run\_sweep\_4hz\_parallel.sh}. No experiment reported here was preceded by
 a larger unreported sweep.
 
 \section{Ratio sensitivity}
@@ -817,7 +873,15 @@ which works against pretraining. Section \ref{sec:ssl} now reports both rates
 and no longer claims a direction for the overall bias.
 
 \paragraph{Repeated runs.} Each cell of the label-efficiency table was a single
-run. Every cell now has \SweepOneSeeds\ seeds.
+run. Every run is now repeated with \SweepOneSeeds\ seeds. At 4 Hz the
+fine-tuned and untrained versions were run \FourHzFtWhere,
+since each run takes about ten times as long as at 1 Hz.
+
+\paragraph{Reviewer's suggestions.} We added a summary of the argument (Figure
+\ref{fig:chain}), a power analysis (Section \ref{sec:disc}), the denominator in each results
+table, and a footnote on the 138 and 140 episode counts. Holding nurses out of
+pretraining, the one suggestion not carried out, needs a separate encoder for
+every held-out nurse at each rate, and it remains the main open check.
 
 \paragraph{Tuned PU learner.} The PU learner ran at one fixed setting. It is now
 also tuned by nested validation (Section \ref{sec:pu}), with the circularity of

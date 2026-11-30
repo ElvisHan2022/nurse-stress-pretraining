@@ -34,3 +34,57 @@ episodes represented: 136
   seed 1  100 episodes  scratch    AUC 0.6512  recall 0.0662  (170s)
   seed 1  138 episodes  probe      AUC 0.6450  recall 0.0735  (3s)
   seed 1  138 episodes  finetune   AUC 0.6591  recall 0.0515  (187s)
+  seed 1  138 episodes  scratch    AUC 0.6577  recall 0.0368  (206s)
+  seed 2   25 episodes  probe      AUC 0.6300  recall 0.0515  (2s)
+  seed 2   25 episodes  finetune   AUC 0.6452  recall 0.0735  (107s)
+  seed 2   25 episodes  scratch    AUC 0.6417  recall 0.0147  (95s)
+  seed 2   50 episodes  probe      AUC 0.6208  recall 0.0735  (2s)
+  seed 2   50 episodes  finetune   AUC 0.6379  recall 0.0368  (117s)
+  seed 2   50 episodes  scratch    AUC 0.6136  recall 0.0147  (119s)
+  seed 2  100 episodes  probe      AUC 0.6443  recall 0.0588  (2s)
+  seed 2  100 episodes  finetune   AUC 0.6538  recall 0.0809  (148s)
+  seed 2  100 episodes  scratch    AUC 0.6409  recall 0.0588  (159s)
+  seed 2  138 episodes  probe      AUC 0.6450  recall 0.0735  (2s)
+  seed 2  138 episodes  finetune   AUC 0.6546  recall 0.0588  (196s)
+  seed 2  138 episodes  scratch    AUC 0.6509  recall 0.0515  (254s)
+
+==============================================================================
+LABEL-EFFICIENCY SWEEP, MEAN AND RANGE OVER SEEDS
+==============================================================================
+
+AUC, mean (range)
+arm               finetune             probe           scratch
+episodes                                                      
+25        0.6354  (0.0197)   0.6191  (0.021)  0.6289  (0.0231)
+50        0.6415  (0.0072)  0.6284  (0.0143)  0.6311  (0.0403)
+100       0.6568  (0.0067)   0.645  (0.0036)  0.6506  (0.0188)
+138       0.6555  (0.0064)      0.645  (0.0)  0.6522  (0.0097)
+
+episode recall, mean (range)
+arm               finetune             probe           scratch
+episodes                                                      
+25         0.0637  (0.022)   0.0613  (0.022)  0.0637  (0.0735)
+50        0.0588  (0.0441)  0.0637  (0.0441)  0.0221  (0.0147)
+100          0.0809  (0.0)  0.0637  (0.0074)  0.0588  (0.0147)
+138        0.0613  (0.022)     0.0735  (0.0)    0.049  (0.022)
+
+==============================================================================
+READING
+==============================================================================
+
+  pretrained probe minus random init, by episode count:
+episodes
+25    -0.0098
+50    -0.0027
+100   -0.0056
+138   -0.0072
+
+  Separation at low counts that closes by 138 means pretraining buys label
+  efficiency. Flat or negative separation everywhere is a negative result
+  about self-supervision at this data scale, which is the more likely outcome
+  and is still worth reporting.
+
+  Phase 3 baseline for comparison: AUC 0.7654, episode recall 0.1063.
+  The encoder saw every participant during pretraining (transductive).
+
+wrote C:\Users\Elvis\Documents\Nurse Stress\reports\audit\phase5_sweep.csv

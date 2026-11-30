@@ -47,16 +47,20 @@ intermediate files, not included).
 
 `bash tasks/run_camera_ready.sh` runs the reruns added for the camera-ready
 version: the tuned positive-unlabelled learner, and pretraining with the
-label-efficiency sweep at 1 Hz and 4 Hz over three seeds.
+label-efficiency sweep at 1 Hz and 4 Hz over three seeds. The 4 Hz sweep in the
+paper was run split across parallel processes with
+`bash tasks/run_sweep_4hz_parallel.sh`, which gives the same episode draws as
+a single run.
 
 ## Rebuilding the paper
 
 ```
 python tasks/make_appendix_tables.py
-python tasks/make_paper_numbers.py
-python paper/_tmpl/splice_cr.py
-cd paper && pdflatex main.tex && pdflatex main.tex
+bash tasks/rebuild_paper.sh
 ```
+
+`rebuild_paper.sh` writes every rerun number from the result files, assembles
+`paper/main.tex` and runs pdflatex twice.
 
 Every number in the appendix tables and every rerun figure in the text is read
 from `reports/audit/` by these scripts rather than typed by hand.

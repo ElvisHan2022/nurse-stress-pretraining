@@ -1,0 +1,14 @@
+
+==============================================================================
+PHASE 5 - LABEL EFFICIENCY AT 4 Hz, SEEDS [0, 1, 2]
+==============================================================================
+  reading 188 sessions at 4 Hz...
+    50/188 (31s)
+    100/188 (67s)
+    150/188 (88s)
+  windows whose row position differs from their time: 2,073 of 3,622
+  windows dropped because they cross a removed gap:   215
+
+labelled windows (3200, 480, 5), 10 participants, 1503 positive
+episodes represented: 135
+  seed 0   25 episodes  probe      AUC 0.6281  recall 0.0296  (12s)

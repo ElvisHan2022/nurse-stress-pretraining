@@ -39,6 +39,8 @@ preamble = r"""\documentclass{article}
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
 
 \input{numbers_cr}
 \newcommand{\CodeURL}{\PEND{\url{https://github.com/ElvisHan2022/nurse-stress-pretraining}}}

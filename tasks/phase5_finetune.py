@@ -67,6 +67,13 @@ EPISODE_GRID = [25, 50, 100, 138]
 FT_EPOCHS = 25
 SEED = 0
 SEEDS = [int(s) for s in os.environ.get("NS_SEEDS", "0").split(",")]
+# Optional filters so the sweep can be split across parallel processes.
+# Episode draws are made for every grid size regardless of the filter, so a
+# filtered run uses exactly the episodes a full run would.
+ARMS = os.environ.get("NS_ARMS", "probe,finetune,scratch").split(",")
+EPISODES_RUN = [int(e) for e in os.environ.get(
+    "NS_EPISODES", ",".join(map(str, EPISODE_GRID))).split(",")]
+TAG = os.environ.get("NS_TAG", "")
 EVENT_FIRE_FRAC = 0.50
 FA_PER_HOUR = 1.0
 WINDOW_S = 120
@@ -235,13 +242,15 @@ def main():
     print(f"episodes represented: {len(all_ev)}")
 
     rows = []
-    out_csv = os.path.join(OUT, f"phase5_sweep{SUFFIX}.csv")
+    out_csv = os.path.join(OUT, f"phase5_sweep{SUFFIX}{TAG}.csv")
     for seed in SEEDS:
         rng = np.random.default_rng(seed)
         for n_ep in EPISODE_GRID:
             keep_ev = set(all_ev) if n_ep >= len(all_ev) else \
                 set(rng.choice(all_ev, size=n_ep, replace=False).tolist())
-            for arm in ["probe", "finetune", "scratch"]:
+            if n_ep not in EPISODES_RUN:
+                continue
+            for arm in [a for a in ["probe", "finetune", "scratch"] if a in ARMS]:
                 oof = np.full(len(M), np.nan)
                 t0 = time.time()
                 for held in subs:
@@ -269,6 +278,9 @@ def main():
 
     R = pd.DataFrame(rows)
     R.to_csv(out_csv, index=False)
+    if TAG or set(ARMS) != {"probe", "finetune", "scratch"}:
+        print(f"partial run, wrote {out_csv}")
+        return
 
     banner("LABEL-EFFICIENCY SWEEP, MEAN AND RANGE OVER SEEDS")
     for metric in ["AUC", "episode recall"]:

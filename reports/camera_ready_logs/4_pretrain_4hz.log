@@ -1,0 +1,42 @@
+
+==============================================================================
+PHASE 4.2 - MASKED RECONSTRUCTION PRETRAINING AT 4 Hz
+==============================================================================
+
+corpus 17,779,573 samples x 5 channels
+windows 67,787 of 480 samples (120 s), complete cases only
+participants represented: 15
+
+encoder params 77,920
+mask span 30-120 s, fixed a priori
+
+  epoch  1/12  masked MSE 2.6406  (142s)
+  epoch  2/12  masked MSE 2.3357  (288s)
+  epoch  3/12  masked MSE 2.2357  (434s)
+  epoch  4/12  masked MSE 2.1543  (619s)
+  epoch  5/12  masked MSE 2.1413  (822s)
+  epoch  6/12  masked MSE 2.1254  (1103s)
+  epoch  7/12  masked MSE 2.1277  (1347s)
+  epoch  8/12  masked MSE 2.1305  (1550s)
+  epoch  9/12  masked MSE 2.1189  (1723s)
+  epoch 10/12  masked MSE 2.1155  (1914s)
+  epoch 11/12  masked MSE 2.1282  (2118s)
+  epoch 12/12  masked MSE 2.1168  (2323s)
+
+saved derived/encoder_4hz.pt after 2323s
+
+==============================================================================
+PHASE 4.3 - SUBJECT-SHORTCUT PROBE (MANDATORY GATE)
+==============================================================================
+
+embeddings (67787, 64), 15 participants
+
+  linear probe accuracy      0.1541
+  chance                     0.0667
+  hand-crafted reference     0.7680
+
+  PASS - at or below the hand-crafted reference (-0.6139).
+
+Reminder: this encoder saw every participant, so any downstream
+leave-one-out result using it is TRANSDUCTIVE and is an upper
+bound, not an estimate of performance on an unseen person.
