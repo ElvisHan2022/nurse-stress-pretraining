@@ -1,0 +1,554 @@
+\begin{abstract}
+Wearable sensors record the body continuously, but people label only the
+moments they choose to report, so field studies hold far more unlabelled than
+labelled time, and the labels they do hold mark events rather than their
+absence. Self-supervised pretraining, in which a model first learns from
+unlabelled data, is the standard answer to the first problem and no answer to
+the second. We study a public dataset of fifteen hospital nurses who wore a
+wrist sensor for a week during the COVID-19 pandemic and reported stressful
+episodes on a phone. It holds 1{,}251.7 hours of recording against 358 reports,
+so 91\% of the time is unlabelled, and no nurse ever recorded being calm. In
+this paper we take that ten-to-one imbalance, together with the missing calm
+class, as the starting point for moving wearable stress detection from
+supervised to self-supervised learning. We build a calm comparison group from
+unlabelled time matched on movement within each nurse, test it with checks
+designed to fail, set a baseline on hand-crafted features, compare three ways of
+using the labels including a tuned positive-unlabelled learner, and pretrain an
+encoder by masked reconstruction at both one sample per second and the 4 Hz
+native rate of skin conductance, measuring with repeated runs how many labels
+each saves. \PEND{Ultimately we find that, at the scale of this dataset,
+pretraining at either rate performs no better than an untrained network at any
+label count from 25 to 138 episodes, and that no treatment of the labels
+improves on the baseline}, suggesting that for data collected this way the
+missing calm periods limit what any model can show, and that recording them may
+matter at least as much as larger models. Along the way we show that the labels
+mark a real change in one channel only, with skin conductance rising at the
+reported onset in 64.3\% of episodes ($p=0.0009$) and heart rate no more often
+than chance ($p=0.80$), and that the baseline ranks a stressed moment above a
+calm one about three times in four (AUC $0.765$, against $\PermMean$ with
+shuffled labels) while catching 10.6\% of episodes at one false alarm per hour
+of wear. Predicting how stressful an episode was, which needs no constructed
+calm group, is also at chance.
+\end{abstract}
+
+\section{Introduction}
+
+Stress among nurses is linked to burnout, staff leaving and mistakes in patient
+care, and it is the reason the dataset we use was collected \cite{hosseini2022}.
+It is usually measured with questionnaires completed after the fact, which
+depend on memory and cannot say when in a shift the stress happened.
+Wrist-worn sensors offer a continuous alternative. They record skin
+conductance, which rises with sweating and is driven by the nervous system's
+stress response rather than by choice, along with heart rate, skin temperature
+and movement.
+
+Moving that measurement from a laboratory onto a hospital ward changes the
+problem. The wrist moves constantly, and the exertion that raises heart rate and
+sweating during a stressful moment also raises them during an ordinary one.
+Ground truth is no longer a stressor an experimenter applied but whatever a
+nurse remembers to report when she has a moment. Most wearable stress studies
+avoid this by building a calm condition into the protocol. Drivers were
+recorded at rest as well as in traffic \cite{healey2005}, WESAD alternates
+stress with neutral and amusement conditions \cite{schmidt2018}, and studies of
+daily life have asked for ratings on a fixed schedule \cite{sano2013}. A dataset
+built on spontaneous reports has no such condition, because people report
+episodes and not their absence. Earlier work on this cohort reports a weighted
+$F_1$ of $0.99$ \cite{mathur2024}. We find nothing close to that, and each step
+between the raw data and our figure is a place where a number can be inflated
+without anyone noticing.
+
+In this dataset only 9.1\% of the 1{,}251.7 recorded hours falls inside a
+reported episode. The other 90.9\% is unlabelled, which is the situation
+self-supervised learning was built for. A model first learns the shape of
+ordinary physiology from all of the data, for example by filling in hidden
+stretches of signal, and is then trained on the few labelled examples. The
+approach is established in medicine \cite{krishnan2022}, mostly in imaging
+\cite{huang2023}, its methods for time series are mature \cite{zerveas2021,
+yue2021, nie2022}, and it has been applied to everyday wearable recordings
+\cite{spathis2020, tang2020}. Pretraining on this dataset was the experiment we
+set out to run.
+
+Two things stood in the way. Pretraining can only be judged against a
+supervised baseline worth improving on, and building that baseline needs a calm
+class, which the data do not contain, because every survey entry marks an
+episode a nurse chose to flag. The calm class has to be assembled from
+unlabelled time, and assembling it carefully became most of the study.
+
+The specific contributions of this paper are as follows. We show which signal
+the reports actually mark. We build a calm comparison group and test it with
+checks designed to catch it leaking movement or time of day. We measure a
+baseline with a metric a hospital could use and test it against shuffled
+labels. We compare three ways of using the labels, including a tuned
+positive-unlabelled learner, and we test pretraining at two sampling rates with
+repeated runs. Throughout, hand-crafted features are the reference, because
+strong classical methods are hard to beat on time series \cite{dempster2020,
+fawaz2019, fawaz2020} and easy to leave out in a way that flatters a deep model
+\cite{zeng2022}. Each section removes one way the final comparison could go
+wrong. Section \ref{sec:labels} asks whether the labels mark anything
+physiological, Section \ref{sec:negatives} builds the comparison group, Sections
+\ref{sec:baseline} and \ref{sec:pu} measure the baseline and the alternatives
+to it, and Section \ref{sec:ssl} tests a learned representation. Code to
+reproduce every number is at \CodeURL.
+
+\section{Data, units, and what survives}
+\label{sec:data}
+
+We use the original Dryad deposit rather than the merged files in wide
+circulation, because the merged version puts every channel on one shared grid
+and drops the streams needed for heart rate variability. We read each channel
+at its native rate from the file headers. Movement is recorded at 32 Hz, blood
+volume pulse at 64 Hz, skin conductance and temperature at 4 Hz, and heart rate
+at 1 Hz. The archive holds 609 recording sessions over 1{,}251.7 hours and 250
+person-days. The median session lasts 1.17 hours, so each nurse's week arrives
+in about 40 pieces.
+
+\paragraph{Two clocks.} The sensors record universal time and the survey
+records local wall-clock time without naming a zone. Choosing wrongly puts
+nearly every report outside its own recording and raises no error. We counted
+how many rated reports start inside a recording from the same nurse. Read as
+universal time, 50 of 245 do (20.4\%). Read as local time with daylight saving,
+212 do (86.5\%). Thirty-three reports match no recording either way and are set
+aside.
+
+\paragraph{The unit of prediction.} The model reads the signal in two-minute
+windows placed end to end, so a thirty-minute episode spans fifteen windows. No
+labelled episode is shorter than two minutes, a five-minute window would discard
+15 episodes, and two minutes is long enough for short-term heart measures
+\cite{munoz2015, orini2023}. A window counts as stressed if at least half of it
+falls inside a high-severity episode, and as calm only if it passes Section
+\ref{sec:negatives}. Every other window is left out rather than called calm.
+
+\paragraph{How we measure success.} AUC is the probability that the model scores
+a randomly chosen stressed window above a randomly chosen calm one, so $0.5$ is a
+coin flip and $1.0$ is perfect. A hospital needs a different number, the share
+of stress episodes caught for a given number of false alarms. We count an
+episode as caught when at least half its windows raise an alarm, a fraction
+fixed in advance, and call the share of episodes caught the episode recall.
+False alarms are counted per hour of wear. Our test set is 43.6\% stressed by
+construction while real wear is 6.49\% stressed, so counting false alarms on the
+test set would make the alarm look about seven times better than it is. We
+therefore set the alarm by its false positive rate, the share of calm windows
+that trigger it, which does not depend on the mix, and convert. An hour of wear
+holds 28.1 calm windows, so one false alarm per hour is a false positive rate of
+$0.0356$.
+
+\paragraph{What we remove.} Exclusions run in a fixed order, because the order
+changes the result. Measuring session length before removing off-wrist time
+keeps 517 sessions, and measuring it after keeps 504. We drop short sessions,
+off-wrist time, sessions with a dead skin-conductance sensor, unrated reports,
+duplicate survey rows and low- and medium-severity reports, and merge twelve
+overlapping pairs of reports. Five nurses go as well. One has no usable calm
+time. Four have skin conductance too flat to carry a response, with a spread
+relative to their median of 0.44 to 0.72 against 1.04 to 5.14 for the other
+eleven, and no overlap between the two groups.
+
+\begin{table}[t]
+\caption{What the study is left with. Each row removes something for a stated
+reason, and the count is what the next stage works on. Only the two bold totals
+measure how much evidence there is.}
+\label{tab:attrition}
+\centering
+\small
+\begin{tabular}{llr}
+\toprule
+Step & Reason & Remaining \\
+\midrule
+Recording sessions            & as deposited                     & 609 \\
+\quad after the length filter & too short to use                 & 517 \\
+\addlinespace
+Survey rows                   & as deposited                     & 358 \\
+\quad rated                   & a severity was recorded          & 245 \\
+\quad high severity only      & the stressed class               & 179 \\
+\quad after merging overlaps  & twelve overlapping pairs         & 153 \\
+\quad with sensor coverage    & a recording exists at that time  & \textbf{138} \\
+\addlinespace
+Nurses                        & as deposited                     & 15 \\
+\quad after exclusions        & no calm time, or a flat signal   & \textbf{10} \\
+\midrule
+\multicolumn{2}{l}{Two-minute windows, a measure of computation} & 24{,}334 \\
+\multicolumn{2}{l}{\textbf{Episodes}, the sample size for catching an episode} & \textbf{138} \\
+\multicolumn{2}{l}{\textbf{Nurses}, the sample size for a new person} & \textbf{10} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+What remains is 10 nurses, 24{,}334 windows and 138 high-severity episodes
+(Table \ref{tab:attrition}). The window count measures computation rather than
+evidence, because neighbouring windows from one person's day are far from
+independent. The sample size is 138 for catching an episode and 10 for working
+on a new person.
+
+\section{Do the labels mark anything physiological?}
+\label{sec:labels}
+
+Before training a classifier we asked whether there is anything to classify. We
+aligned every episode at its reported start, scaled each channel against the
+nurse's own previous hour, and compared the ten minutes after the start with the
+thirty minutes before. This uses the 140 high-severity episodes with recording
+on both sides of the start.\footnote{This differs from the 138 of Table
+\ref{tab:attrition}, which also requires two-minute windows that survive the
+construction of Section \ref{sec:negatives}.}
+
+\begin{table}[t]
+\caption{Change at the reported start of an episode, for 140 episodes with
+recording on both sides. Medians and sign tests only, for the reason given in
+the text.}
+\label{tab:onset}
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Channel & Median change & Episodes rising & Sign test & Median raw change \\
+\midrule
+Skin conductance & $+0.568$ & 90/140 (64.3\%) & $p = 0.0009$ & $+0.64\,\mu$S \\
+Heart rate & $-0.067$ & 68/140 (48.6\%) & $p = 0.80$ & $+0.47$ bpm \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Skin conductance rose in 90 of 140 episodes (64.3\%), which holds under a sign
+test and a Wilcoxon signed-rank test ($p = 3.3\times10^{-6}$). The median rise of
+$0.64\,\mu$S sits on a baseline of $0.68\,\mu$S, roughly a doubling. Heart rate
+rose in 48.6\% of episodes, which is what a coin flip gives (Table
+\ref{tab:onset}).
+
+\paragraph{Why we report medians.} The mean shift in skin conductance is $+9.75$
+scaled units, and 63\% of that comes from five of the 140 episodes. The cause is
+arithmetic. The scaling divides by the spread of the recent signal, which is
+close to zero on flat stretches, and the largest single value reached $+1600$
+where a plausible value is near $\pm3$. We floor the divisor, clip the output,
+and decided before looking to report medians and sign tests, because the same
+data give opposite headlines otherwise.
+
+The result shapes everything after it. The task is well posed in one channel,
+and any later result that rests on heart rate deserves suspicion.
+
+\section{Constructing a comparison group}
+\label{sec:negatives}
+
+\subsection{Eligibility}
+
+A window can be chosen as calm only if it lies in a session at least thirty
+minutes long, on a day the nurse filed at least one report, at least thirty
+minutes from any report including unrated ones, and is not itself stressed. The
+same-day rule does the most work. On a day a nurse filed nothing, silence tells
+us nothing, because she may have been calm or too busy to open the app. On a
+day she did report, she was using the survey, so silence through the rest of
+that day is evidence. This rule alone cuts 24{,}334 windows to 16{,}214, and the
+four rules together leave 7{,}955 candidate windows, or 265.2 hours of
+recording.
+
+\subsection{Matching rather than filtering}
+
+Nurses move more when they are busy, and busy is stressful, so movement goes
+along with stress without being a sign of it. Calm windows taken from quiet
+periods would differ from stressed ones in movement as well as stress, and a
+classifier could separate the two by detecting movement. We therefore sorted the
+stressed windows into ten groups by average movement and drew calm windows from
+the same group, within the same nurse. Drawing across nurses would take most
+calm windows from the nurses with the most recording, and the model could then
+learn to recognise people, a mistake our evaluation would miss because it tests
+on people the model has not seen.
+
+\subsection{The ratio, and why it is uniform}
+
+Each nurse gets about 1.31 calm windows for every stressed one. The ratio has to
+be the same for everyone because the share of stressed windows moves the best
+alarm setting. A fixed model with recall $0.80$ and specificity $0.80$ scores
+$F_1 = 0.727$ when a third of windows are stressed and $F_1 = 0.195$ when one in
+thirty is, so per-nurse results would not be comparable if the ratio varied.
+Exact uniformity is impossible, because one nurse's busiest movement group holds
+13 stressed windows and only 7 candidates. A ratio of 1.31 keeps the most and
+least balanced nurses within a factor of $1.28$. A ratio of 2.14 scores
+slightly higher but leaves the nurses less evenly balanced (Appendix
+\ref{app:sens}). Calm windows are drawn with three random seeds, and the spread
+across seeds is the noise floor below which no later difference counts.
+
+\subsection{Falsification}
+
+We then built models we wanted to fail. Each was given one suspicious signal
+and nothing else, and used the same learner as the baseline, so a failure means
+the signal carries no information rather than that the model was too weak. A
+model given only movement reached AUC $0.513$, and one given only the hour of day
+reached $0.507$, against $0.500$ for a coin flip. The calm group gives away
+neither movement nor schedule. The same small set of features identifies which
+nurse a window came from with 76.8\% accuracy, against 10\% by chance. We record
+this as a measurement, because physiology differs between people, and use it
+later as the bar a learned representation should stay under.
+
+\section{Baseline}
+\label{sec:baseline}
+
+We computed features at each channel's native rate and then summarised them per
+window, because detecting skin conductance responses after averaging to one
+sample per second loses about 40\% of them. There are 18 features. Skin
+conductance contributes its level, slope and variability and the count and size
+of its responses. Heart rate contributes its mean, variability, slope, maximum
+and change from the previous half hour. Movement contributes four summary
+statistics, temperature its slope and recent change, and time the hour of day
+and the position in the session. We left out absolute skin temperature, which
+identifies the person more than the state (intraclass correlation $0.52$), and
+heart rate variability, which needs runs of clean heartbeats that only 5.9\% of
+windows contain. Counted by session instead, 48\% have some clean beats, a figure
+eight times more flattering than the window count that governs a per-window
+feature.
+
+Each channel is scaled against the nurse's own previous hour using only past
+data, so the same scaling would work in a deployed device. The model is
+gradient boosting, an ensemble of small decision trees each fitted to the
+errors of the ones before, with both classes weighted equally. We trained on
+nine nurses and tested on the tenth, rotating through all ten, and repeated the
+whole procedure with three seeds.
+
+\begin{table}[t]
+\caption{Baseline at three alarm settings, with two controls. The false
+positive rate is converted to alarms per hour of wear as in Section
+\ref{sec:data}. The seed range on episode recall is almost as large as the
+estimate itself.}
+\label{tab:baseline}
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+False alarms per hour & False positive rate & Window recall & Episode recall & Seed range \\
+\midrule
+0.5 & 0.018 & 0.087 & 0.029 & 0.000 \\
+1.0 & 0.036 & 0.155 & \textbf{0.106} & 0.072 \\
+2.0 & 0.071 & 0.292 & 0.280 & 0.058 \\
+\midrule
+\multicolumn{5}{l}{\emph{Controls}} \\
+Gradient boosting & \multicolumn{4}{r}{AUC 0.7655} \\
+Logistic regression & \multicolumn{4}{r}{AUC 0.7502} \\
+Shuffled labels, \PermN\ runs & \multicolumn{4}{r}{AUC $\PermMean \pm \PermSd$, highest $\PermMax$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The baseline reaches AUC $0.765$, with a range of $0.0095$ across seeds. In plain
+terms, it ranks a stressed window above a calm one about three times in four.
+At one false alarm per hour of wear it catches 10.6\% of episodes, and the
+seed range of $0.072$ is almost as large as that estimate (Table
+\ref{tab:baseline}). AUC averages over alarm settings no hospital would accept,
+and at a usable setting little is left. Two of the ten nurses have no episode
+caught at any usable setting, and one scores below chance at $0.388$.
+Per-nurse AUC runs from $0.388$ to $0.885$, so we report each nurse rather than
+an average (Appendix \ref{app:perfold}).
+
+\paragraph{Two controls.} To check that the setup does not invent its own
+signal, we shuffled the labels within each nurse \PermN\ times and repeated the
+whole pipeline each time. The shuffled runs average $\PermMean \pm \PermSd$ with
+a highest value of $\PermMax$. The real score is higher than every one of them,
+about \PermSDs\ standard deviations above the shuffled average, and with \PermN\
+runs the smallest p-value the test can show is $\PermFloor$. A logistic
+regression, which can only draw a straight boundary, reaches $0.750$ on the same
+folds, within $0.015$ of gradient boosting, so the size of the model is not
+what limits the result.
+
+\section{Does a different treatment of the labels help?}
+\label{sec:pu}
+
+Before running this section we wrote down a rule. We would move on to learning
+a representation only if a different way of using the labels raised episode
+recall at one false alarm per hour by more than the baseline's own spread
+across seeds, $0.0724$. Using the measured spread rather than a chosen number
+means a noisier baseline sets a higher bar.
+
+We compared three treatments on the same folds, windows and features. The first
+is the curated calm group of Section \ref{sec:negatives}. The second calls all
+unlabelled time calm, with no same-day rule, buffer or matching. The third is
+positive-unlabelled (PU) learning, which treats unlabelled windows as a mixture
+of calm and unreported stress and corrects for an assumed share $\pi$ of hidden
+stress. We use its non-negative form \cite{kiryo2017}, which stops the
+correction from overfitting. The share $\pi$ cannot be estimated from data of
+this kind \cite{elkan2008}, so we tried four values. We ran PU first at one fixed
+setting and then tuned it. For each held-out nurse, two of the nine training
+nurses served as a validation set for choosing the learning rate, the weight
+decay and the length of training, and the chosen setting was refit on all
+nine. Scoring the validation set needs calm windows, and the only ones available
+are the curated ones, so tuning pulls PU toward the construction it is meant to
+replace.
+
+\begin{table}[t]
+\caption{Three treatments of the labels on identical folds. Recall is episode
+recall at one false alarm per hour. Both metrics are unaffected by the share of
+stressed windows, so arms scored on different numbers of windows remain
+comparable.}
+\label{tab:pu}
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{Fixed setting} & \multicolumn{2}{c}{Tuned} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Treatment & $\pi$ & AUC & Recall & AUC & Recall \\
+\midrule
+\PURows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The threshold to clear was $0.1787$, and the best alternative reached
+$\PUbestRecall$. \PEND{Every alternative is worse than the baseline rather than
+merely not better enough, and tuning moved PU to AUC $\PUtunedAUClo$ to
+$\PUtunedAUChi$ and recall $\PUtunedReclo$ to $\PUtunedRechi$} (Table
+\ref{tab:pu}).
+
+Two findings deserve a note. The curated group beat the naive one by $0.073$
+AUC. That comparison usually exposes inflation, because naive calm windows
+include off-shift and sleeping time, which makes the task easy. Here the effect
+points the other way. The likely reason is the thirty-minute buffer, since naive
+calm windows include moments right next to episodes that look like stress and
+act as wrong labels. We have not separated the buffer from the same-day rule, so
+this is a likely explanation rather than a shown one. Second, raising $\pi$ in
+the fixed-setting runs lifts AUC from $0.662$ to $0.717$, a trend one could
+present as promising, while episode recall stays between $0.044$ and $0.065$.
+
+\section{Does a learned representation help?}
+\label{sec:ssl}
+
+The rule above tested how the labels are used, meaning whether an unlabelled
+window is called calm, weighted by an assumed share, or left out. This section
+tests the representation, meaning what the model reads in place of the raw
+signal, so far the 18 hand-crafted features. Here a network learns its own. A
+negative result on one of these questions does not settle the other, so we ran
+this section although the rule had not been met.
+
+We trained a small convolutional encoder by masked reconstruction
+\cite{haresamudram2020}. Stretches of 30 to 120 seconds were hidden and the
+network learned to fill them in. It was trained on all 609 sessions from all 15
+nurses, including the five left out of the supervised study, because the task
+needs no labels. The mask lengths were fixed in advance rather than tuned on
+the final result. We chose masked reconstruction over contrastive learning
+because contrastive methods usually train the network to ignore changes in
+amplitude, and the amplitude of skin conductance is the signal Section
+\ref{sec:labels} found.
+
+\paragraph{Two sampling rates.} Averaging to one sample per second removes about
+40\% of skin conductance responses, so an encoder trained on averaged data is
+handicapped on the one channel that responds, while the baseline's features
+were computed at full rate. We therefore pretrained twice, once at 1 Hz and once
+at 4 Hz, the native rate of skin conductance and temperature. The 4 Hz encoder
+has two extra layers so that it still sees about a minute of signal, which
+leaves the input rate as the only difference between the two. The corpus holds
+1{,}238 usable hours, \FourHzWindows\ two-minute windows at 4 Hz. Both encoders
+saw every nurse during pretraining, including the one later held out for
+testing, an advantage a new nurse would not provide, so the results are best
+read as favourable to pretraining at each rate. The largest wearable
+self-supervision study pretrains on 700{,}000 person-days \cite{yuan2024},
+against about 52 here, so a null result at this scale does not settle the
+approach.
+
+\paragraph{Does the encoder learn identity?} A model that can tell who is
+wearing the sensor can score well without detecting stress. We checked this
+with a linear probe, a logistic regression fitted on the output of the frozen
+encoder. The 1 Hz encoder names the nurse with 16.8\% accuracy against 6.7\% by
+chance among fifteen, $2.5$ times chance, and the 4 Hz encoder with
+\FourHzProbe\% accuracy, \FourHzLift\ times chance. The hand-crafted features reach
+$7.7$ times chance, so neither encoder has learned to recognise people.
+
+\paragraph{Label efficiency.} If pretraining helps, a pretrained network should
+beat an untrained one when labels are scarce. We trained with 25, 50, 100 and
+all 138 stressed episodes, always testing on the held-out nurse's complete data,
+and compared three versions. A linear probe reads the frozen encoder's output; a
+fine-tune also updates the encoder, at a tenth of the head's learning rate; and
+the same network starting from random weights is the control. Every cell was
+run with \SweepOneSeeds\ seeds, each drawing a different set of episodes and a
+different starting point.
+
+\begin{table}[t]
+\caption{Pretraining as labels become scarce. AUC on held-out nurses, averaged
+over seeds; the largest spread across seeds in any cell is $\SweepMaxRange$.
+``Untrained'' is the same network from random weights.}
+\label{tab:ssl}
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{1 Hz input} & \multicolumn{3}{c}{4 Hz input} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Episodes & Probe & Fine-tune & Untrained & Probe & Fine-tune & Untrained \\
+\midrule
+\SSLRows
+\midrule
+\multicolumn{6}{l}{Hand-crafted baseline, Section \ref{sec:baseline}} & \textbf{0.765} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\PEND{Results paragraph for Table \ref{tab:ssl}, written once both sweeps finish.
+Largest gain of a pretrained version over the untrained one: \SweepBestGain.
+AUC ranges: 1 Hz \SweepOneLo--\SweepOneHi, 4 Hz \SweepFourLo--\SweepFourHi.}
+
+\paragraph{Severity, which needs no calm group.} The detection results could in
+principle be blamed on our calm group. Severity cannot, because it compares
+reported episodes with one another. It uses 186 episodes, more than the 138 used
+for detection, because it keeps low- and medium-severity episodes and needs no
+calm windows. We fitted two cumulative yes-or-no models rather than a three-way
+classifier, because there are only 14 medium-severity episodes and six of the ten
+nurses have none, and because people use the rating scale differently. Both sit
+at chance, $0.496$ for anything above low and $0.542$ for high, with per-nurse
+values from $0.300$ to $0.808$. Severity is not a stand-in for episode length
+either, since its correlation with duration is $-0.03$ and $-0.06$, neither
+significant. The one task that does not depend on our construction fails too,
+which rules the construction out as the explanation for the rest.
+
+\section{Discussion}
+
+Two results are encouraging. The reports mark a real physiological change,
+which retrospective self-report did not guarantee, and it appears in skin
+conductance at the moment a nurse says stress began. And a calm group assembled
+from unlabelled time passes every test we built to break it. Three results
+temper that. The baseline catches one episode in ten at one false alarm per
+hour, which is not a usable detector. \PEND{Nothing we tried moved it, not a
+second learner, not three treatments of the labels including a tuned one, and
+not a representation learned from 1{,}238 unlabelled hours at either sampling
+rate.} And predicting severity, which needs no constructed calm group, is at
+chance.
+
+These results come from ten nurses in one hospital, and a much larger
+pretrained model might behave differently. What they do show is that on data
+collected by asking people to flag episodes, every result depends on a calm group
+the researcher has to construct, and better modelling does not remove that
+dependence. A study of this kind should record calm periods explicitly. That
+costs little at collection time and decides whether later comparisons can be
+interpreted, whereas the choice of model can be revisited at any time.
+
+This bears on the published $F_1$ of $0.99$ \cite{mathur2024}. Another group's
+protocol cannot be diagnosed from a published summary, so we note the difference
+without assigning a cause, and we release our protocol and code so the
+comparison can be made.
+
+\section{Limitations}
+
+The cohort is 10 of 15 female nurses at one hospital during a pandemic, so the
+results may not hold elsewhere. Calm windows are constructed, so we do not report
+precision, since a window the model flags may be a false alarm or an unreported
+episode. The share of hidden stress in unlabelled time cannot be identified and
+is bracketed. The PU learner was tuned against curated calm windows, the only
+negatives available. We searched two learners and one hand-crafted feature set.
+Thirty-three rated episodes have no sensor coverage and are absent from every
+result. The floor and clip used in scaling are chosen rather than derived, and
+were varied. Ten nurses is too few for fine comparisons, so we report spreads
+rather than significance tests between methods. The severity analysis rests on
+14 medium-severity episodes. We tried one encoder design and one pretext task.
+Both encoders saw every nurse during pretraining,
+so the label-efficiency results favour pretraining, and pretraining separately
+inside each fold, which costs ten times the computation, remains to be done.
+
+\section{Conclusion}
+
+We set out to test pretraining on a dataset where nine-tenths of the time is
+unlabelled. Making that test fair took most of the study, because the data hold
+no record of calm. \PEND{At the scale of this dataset, pretraining at either
+sampling rate did not reduce the number of labels needed}, and no treatment of
+the labels improved on hand-crafted features. For wearable data collected
+through self-report, recording calm periods may matter at least as much as
+larger models.
+
+\begin{ack}
+We thank the authors of the source dataset for making it public, and the
+reviewer and programme chairs of the New in ML workshop, whose comments led to
+the 4 Hz pretraining, the repeated runs and the tuned positive-unlabelled
+learner.
+\end{ack}

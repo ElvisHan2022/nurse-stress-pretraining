@@ -1,0 +1,10 @@
+data/
+Eric/
+derived/
+figures/
+__pycache__/
+*.pyc
+.venv/
+paper/*.aux
+paper/*.log
+paper/*.out

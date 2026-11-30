@@ -1,0 +1,96 @@
+\section{Broader impacts}
+
+The application is monitoring of employees during work, and that is worth
+naming plainly. A reliable stress detector deployed in a hospital could direct
+support toward staff who need it, which is the motivating case. The same
+instrument could as easily support surveillance, scheduling penalties, or
+insurance decisions, and the people measured are in a weak position to refuse.
+Consent to be monitored by an employer is not freely given in the way consent
+to a research study is.
+
+Our result bears on this directly. A detector recovering one episode in ten at
+a deployable alarm rate is not fit for any of those uses, including the
+benevolent one, and two of ten participants are undetectable at any usable
+threshold. We would regard deployment on the strength of results at this level
+as harmful, and we note that a published figure of $F_1 = 0.99$ on this same
+dataset could be read as licensing exactly that. Reporting the achievable
+number honestly is the contribution most relevant to impact here.
+
+The cohort is ten female nurses at one hospital during a pandemic. Any
+performance claim generalised beyond that population would be unsupported, and
+differential performance across groups cannot be assessed at this sample size.
+
+\section{Compute}
+
+All experiments run on a single laptop CPU with no GPU. Feature extraction over
+387 sessions takes 107 s. Pretraining at 1 Hz over 68k windows takes 192 s for
+twelve epochs, and the 1 Hz label-efficiency sweep takes about ten minutes per
+seed. The 4 Hz pretraining and sweep take several times longer because each
+window is four times as long. The commands for every run are in
+\texttt{tasks/run\_camera\_ready.sh}. No experiment reported here was preceded by
+a larger unreported sweep.
+
+\section{Ratio sensitivity}
+\label{app:sens}
+
+\begin{table}[h]
+\caption{Falsification probes under four negative ratios, mean of three seeds.
+Every column uses a small six-feature probe set (two acceleration, two skin
+conductance, hour, position in session), so these values are not comparable with
+the 18-feature baseline; the comparison that matters is across columns within a
+row. Every probe sits near chance in every arm.}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+Arm & Nurses & Balance spread & Movement only & Time only & Skin only & All six \\
+\midrule
+All 10, ratio 1.31   & 10 & $1.28\times$ & 0.513 & 0.507 & 0.768 & 0.749 \\
+All 10, ratio 2.14   & 10 & $1.64\times$ & 0.511 & 0.510 & 0.770 & 0.736 \\
+Drop one, ratio 1.31 &  9 & $1.07\times$ & 0.521 & 0.533 & 0.762 & 0.739 \\
+Drop one, ratio 2.25 &  9 & $1.30\times$ & 0.517 & 0.525 & 0.765 & 0.726 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Changes since the reviewed version}
+\label{app:changes}
+
+The reviewer and programme chairs asked for five changes, and checking the
+reruns turned up two errors of our own. All are listed here so that the two
+versions can be compared.
+
+\paragraph{Pretraining at the native rate.} The reviewed version pretrained only
+at 1 Hz and described the comparison as favourable to pretraining. The chairs
+pointed out that 1 Hz input discards about 40\% of skin conductance responses,
+which works against pretraining. Section \ref{sec:ssl} now reports both rates
+and no longer claims a direction for the overall bias.
+
+\paragraph{Repeated runs.} Each cell of the label-efficiency table was a single
+run. Every cell now has \SweepOneSeeds\ seeds.
+
+\paragraph{Tuned PU learner.} The PU learner ran at one fixed setting. It is now
+also tuned by nested validation (Section \ref{sec:pu}), with the circularity of
+that tuning stated.
+
+\paragraph{Softer conclusion.} The abstract and conclusion no longer claim that
+progress in the field will come from collection rather than larger models,
+which ten nurses cannot show.
+
+\paragraph{Code.} The code is released at \CodeURL.
+
+\paragraph{More shuffled runs.} The shuffled-label control used 20 runs, which
+limits the smallest reportable p-value to $0.048$. It now uses \PermN.
+
+\paragraph{Window cutting in the label-efficiency sweep.} The reviewed version
+cut each two-minute window by its row position after off-wrist rows had been
+removed, which misplaced \Misplaced\ labelled windows that followed a removed
+gap. Windows are now cut by time, and \GapDropped\ windows that span a removed
+gap are left out.
+
+\paragraph{Window overlap.} The reviewed version said windows advance by one
+minute and overlap by half. They are placed end to end. The figure of 265.2
+hours for the candidate calm windows is therefore hours of distinct recording,
+not double-counted time, and the reviewed version's halved figure of 132.6 hours
+was wrong.

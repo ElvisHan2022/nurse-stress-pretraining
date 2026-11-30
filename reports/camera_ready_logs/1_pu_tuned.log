@@ -1,0 +1,11 @@
+
+==============================================================================
+PHASE 3.4b - nnPU, TUNED WITH NESTED LEAVE-ONE-PARTICIPANT-OUT
+==============================================================================
+
+10 participants, grid 3 lr x 3 wd, up to 400 epochs, validated every 10
+validation negatives = curated calm windows (the stated circularity)
+
+  pi=0.05  AUC 0.6994   EVENT recall 0.0217   (876s)
+  pi=0.1   AUC 0.7118   EVENT recall 0.0580   (1728s)
+  pi=0.2   AUC 0.6969   EVENT recall 0.0507   (2520s)

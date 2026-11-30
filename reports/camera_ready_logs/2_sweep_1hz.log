@@ -1,0 +1,36 @@
+
+==============================================================================
+PHASE 5 - LABEL EFFICIENCY AT 1 Hz, SEEDS [0, 1, 2]
+==============================================================================
+  reading 188 sessions at 1 Hz...
+    50/188 (27s)
+    100/188 (57s)
+    150/188 (76s)
+  windows whose row position differs from their time: 1,131 of 3,622
+  windows dropped because they cross a removed gap:   111
+
+labelled windows (3294, 120, 5), 10 participants, 1514 positive
+episodes represented: 136
+  seed 0   25 episodes  probe      AUC 0.6183  recall 0.0735  (2s)
+  seed 0   25 episodes  finetune   AUC 0.6356  recall 0.0662  (146s)
+  seed 0   25 episodes  scratch    AUC 0.6265  recall 0.0882  (145s)
+  seed 0   50 episodes  probe      AUC 0.6351  recall 0.0368  (2s)
+  seed 0   50 episodes  finetune   AUC 0.6451  recall 0.0588  (177s)
+  seed 0   50 episodes  scratch    AUC 0.6257  recall 0.0221  (165s)
+  seed 0  100 episodes  probe      AUC 0.6472  recall 0.0662  (2s)
+  seed 0  100 episodes  finetune   AUC 0.6605  recall 0.0809  (192s)
+  seed 0  100 episodes  scratch    AUC 0.6597  recall 0.0515  (188s)
+  seed 0  138 episodes  probe      AUC 0.6450  recall 0.0735  (3s)
+  seed 0  138 episodes  finetune   AUC 0.6527  recall 0.0735  (218s)
+  seed 0  138 episodes  scratch    AUC 0.6480  recall 0.0588  (203s)
+  seed 1   25 episodes  probe      AUC 0.6090  recall 0.0588  (2s)
+  seed 1   25 episodes  finetune   AUC 0.6255  recall 0.0515  (121s)
+  seed 1   25 episodes  scratch    AUC 0.6186  recall 0.0882  (123s)
+  seed 1   50 episodes  probe      AUC 0.6292  recall 0.0809  (2s)
+  seed 1   50 episodes  finetune   AUC 0.6416  recall 0.0809  (137s)
+  seed 1   50 episodes  scratch    AUC 0.6539  recall 0.0294  (135s)
+  seed 1  100 episodes  probe      AUC 0.6436  recall 0.0662  (2s)
+  seed 1  100 episodes  finetune   AUC 0.6560  recall 0.0809  (169s)
+  seed 1  100 episodes  scratch    AUC 0.6512  recall 0.0662  (170s)
+  seed 1  138 episodes  probe      AUC 0.6450  recall 0.0735  (3s)
+  seed 1  138 episodes  finetune   AUC 0.6591  recall 0.0515  (187s)
