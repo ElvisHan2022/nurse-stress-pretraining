@@ -61,7 +61,7 @@ preamble = r"""\documentclass{article}
 
 doc = (preamble
        + (HERE / "body_cr.tex").read_text(encoding="utf-8")
-       + "\n" + bib + "\n\\newpage\n\n\\appendix\n\n"
+       + "\n\\clearpage\n" + bib + "\n\\newpage\n\n\\appendix\n\n"
        + (HERE / "appendix_cr.tex").read_text(encoding="utf-8")
        + "\n\\input{appendix_tables}\n\n\\newpage\n\\input{checklist}\n\n\\end{document}\n")
 (PAPER / "main.tex").write_text(doc, encoding="utf-8")
