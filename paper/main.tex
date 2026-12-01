@@ -140,8 +140,8 @@ every number is at \CodeURL.
   win/.style={draw, fill=white, minimum width=0.78cm, minimum height=0.46cm,
               inner sep=0pt},
   blk/.style={draw, rounded corners=2pt, align=center, inner sep=2.5pt}]
-\newcommand{\squig}[2]{\draw[thick] plot[domain=-0.3:0.3, samples=25, smooth]
-  ({#1+\x}, {#2+0.1*sin(\x*1100)});}
+\newcommand{\squig}[2]{\draw[thick] plot[variable=\t, domain=-0.3:0.3,
+  samples=25, smooth] ({#1+\t}, {#2+0.1*sin(\t*1100)});}
 % panel frames
 \draw[rounded corners=3pt, fill=orange!7] (-6.75,-1.16) rectangle (-0.12,1.26);
 \draw[rounded corners=3pt, fill=violet!7] (0.12,-1.16) rectangle (6.75,1.26);
