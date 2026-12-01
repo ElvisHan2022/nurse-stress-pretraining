@@ -72,17 +72,16 @@ calm group, is also at chance.
 
 \section{Introduction}
 
-Stress among nurses is linked to burnout, staff leaving and mistakes in patient
+\textbf{Stress on the ward.} Stress among nurses is linked to burnout, staff leaving and mistakes in patient
 care, and it is the reason the dataset we use was collected \cite{hosseini2022}.
 It is usually measured with questionnaires completed after the fact, which
 depend on memory and cannot say when in a shift the stress happened.
-Wrist-worn sensors offer a continuous alternative. They record skin
-conductance, which rises with sweating and is driven by the nervous system's
-stress response rather than by choice, along with heart rate, skin temperature
-and movement.
+Wrist-worn sensors offer a continuous alternative, recording heart rate, skin
+temperature, movement and skin conductance, which rises with sweating driven by
+the nervous system's stress response rather than by choice.
 
-Moving that measurement from a laboratory onto a hospital ward changes the
-problem. The wrist moves constantly, and the exertion that raises heart rate and
+\textbf{From the laboratory to the ward.} Moving that measurement from a
+laboratory onto a hospital ward changes the problem. The wrist moves constantly, and the exertion that raises heart rate and
 sweating during a stressful moment also raises them during an ordinary one.
 Ground truth is no longer a stressor an experimenter applied but whatever a
 nurse remembers to report when she has a moment. Most wearable stress studies
@@ -93,12 +92,12 @@ stress with neutral and amusement conditions \cite{schmidt2018}, and studies of
 daily life have asked for ratings on a fixed schedule \cite{sano2013}. A dataset
 built on spontaneous reports has no such condition, because people report
 episodes and not their absence. Earlier work on this cohort reports a weighted
-$F_1$ of $0.99$ \cite{mathur2024}. We find nothing close to that, and each step
-between the raw data and our figure is a place where a number can be inflated
-without anyone noticing.
+$F_1$ of $0.99$ \cite{mathur2024}. We find nothing close, and every step from
+raw data to a reported figure is a place where a number can be inflated
+unnoticed.
 
-In this dataset only 9.1\% of the 1{,}251.7 recorded hours falls inside a
-reported episode. The other 90.9\% is unlabelled, which is the situation
+\textbf{Self-supervised learning.} In this dataset only 9.1\% of the
+1{,}251.7 recorded hours falls inside a reported episode. The other 90.9\% is unlabelled, which is the situation
 self-supervised learning was built for (Figure \ref{fig:chain}a). Among the
 methods we reviewed, two families dominate for time series. Masked
 reconstruction hides stretches of signal and trains a network to restore them
@@ -111,13 +110,14 @@ in imaging \cite{huang2023}, pretraining has reached free-living wearable data
 movement \cite{yuan2024}. Pretraining on this dataset was the experiment we set
 out to run.
 
-Two things stood in the way. Pretraining can only be judged against a
-supervised baseline worth improving on, and building that baseline needs a calm
-class, which the data do not contain, because every survey entry marks an
-episode a nurse chose to flag. Assembling that class from unlabelled time, and
-assembling it carefully, became most of the study.
+\textbf{The missing calm class.} Pretraining can only be judged against a
+supervised baseline worth improving on, and that baseline needs a calm class the
+data do not contain, since every survey entry marks an episode a nurse chose to
+flag. Assembling that class carefully from unlabelled time became most of the
+study.
 
-The specific contributions of this paper are as follows. We show which signal
+\textbf{Contributions and outline.} The specific contributions of this
+paper are as follows. We show which signal
 the reports actually mark. We build a calm comparison group and test it with
 checks designed to catch it leaking movement or time of day. We measure a
 baseline with a metric a hospital could use and test it against shuffled
@@ -126,13 +126,9 @@ positive-unlabelled learner, and we test pretraining at two sampling rates with
 repeated runs. Throughout, hand-crafted features are the reference, because
 strong classical methods are hard to beat on time series \cite{dempster2020,
 fawaz2019, fawaz2020} and easy to leave out in a way that flatters a deep model
-\cite{zeng2022}. Each section removes one way the final comparison could go
-wrong. Section \ref{sec:labels} asks whether the labels mark anything
-physiological, Section \ref{sec:negatives} builds the comparison group, Sections
-\ref{sec:baseline} and \ref{sec:pu} measure the baseline and the alternatives
-to it, and Section \ref{sec:ssl} tests a learned representation. Figure
-\ref{fig:chain}b gives the argument in one line. Code to reproduce every number
-is at \CodeURL.
+\cite{zeng2022}. Sections \ref{sec:labels} to \ref{sec:ssl} each remove one
+way the final comparison could go wrong, in the order of Figure
+\ref{fig:chain}b. Code to reproduce every number is at \CodeURL.
 
 \begin{figure}[t]
 \centering
@@ -143,8 +139,8 @@ is at \CodeURL.
 \newcommand{\squig}[2]{\draw[thick] plot[domain=-0.3:0.3, samples=25, smooth]
   ({#1+\x}, {#2+0.1*sin(\x*1100)});}
 % panel frames
-\draw[rounded corners=3pt, fill=orange!7] (-6.75,-1.28) rectangle (-0.12,1.32);
-\draw[rounded corners=3pt, fill=violet!7] (0.12,-1.28) rectangle (6.75,1.32);
+\draw[rounded corners=3pt, fill=orange!7] (-6.75,-1.16) rectangle (-0.12,1.26);
+\draw[rounded corners=3pt, fill=violet!7] (0.12,-1.16) rectangle (6.75,1.26);
 \node[font=\small] at (-3.43,1.07) {Supervised learning};
 \node[font=\small] at (3.43,1.07) {Self-supervised pretraining};
 \node[font=\small] at (-6.45,1.07) {(a)};
@@ -157,7 +153,7 @@ is at \CodeURL.
 \node[blk, fill=orange!25, minimum width=1.1cm] at (-2.4,0.3) {model};
 \draw[->] (-1.82,0.3) -- (-1.5,0.3);
 \node[align=center] at (-0.95,0.3) {stress or\\calm?};
-\node at (-3.43,-0.95) {needs labelled windows of \emph{both} classes};
+\node at (-3.43,-0.88) {needs labelled windows of \emph{both} classes};
 % self-supervised step 1: unlabelled signal with a hidden stretch
 \node[anchor=west] at (0.3,0.5) {1. no labels};
 \draw[fill=white] (1.55,0.27) rectangle (3.55,0.73);
@@ -179,7 +175,7 @@ is at \CodeURL.
 \draw[->, dashed] (enc) -- (enc2);
 \draw[->] (5.32,-0.4) -- (5.6,-0.4);
 \node[align=center] at (6.15,-0.4) {stress or\\calm?};
-\node at (3.43,-1.02) {needs labels only for the last step};
+\node at (3.43,-0.93) {needs labels only for the last step};
 \end{tikzpicture}
 
 \vspace{3pt}
