@@ -40,15 +40,17 @@ Wearable sensors record the body continuously, but people label only the
 moments they choose to report, so field studies hold far more unlabelled than
 labelled time, and the labels they do hold mark events rather than their
 absence. Self-supervised pretraining, in which a model first learns from
-unlabelled data, is the standard answer to the first problem and no answer to
-the second. We study a public dataset of fifteen hospital nurses who wore a
-wrist sensor for a week during the COVID-19 pandemic and reported stressful
-episodes on a phone. It holds 1{,}251.7 hours of recording against 358 reports,
-so 91\% of the time is unlabelled, and no nurse ever recorded being calm. In
-this paper we take that ten-to-one imbalance, together with the missing calm
-class, as the starting point for moving wearable stress detection from
-supervised to self-supervised learning. We build a calm comparison group from
-unlabelled time matched on movement within each nurse, test it with checks
+unlabelled data, is the standard remedy for the first problem, a shortage of
+labels, but it does not address the second, the lack of any record of unstressed
+time. We study a public dataset of fifteen hospital nurses who wore a wrist
+sensor for a week during the COVID-19 pandemic and reported stressful episodes
+on a phone. It holds 1{,}251.7 hours of recording against 358 reports, so 91\%
+of the time is unlabelled, and no nurse ever recorded a period free of stress.
+In this paper we take that ten-to-one imbalance, together with the missing
+unstressed class, as the starting point for moving wearable stress detection
+from supervised to self-supervised learning. From unlabelled time matched on
+movement within each nurse we build a comparison group of presumed unstressed
+windows, which we call calm, test it with checks
 designed to fail, set a baseline on hand-crafted features, compare three ways of
 using the labels including a tuned positive-unlabelled learner, and pretrain an
 encoder by masked reconstruction at both one sample per second and the 4 Hz
@@ -84,7 +86,8 @@ problem. The wrist moves constantly, and the exertion that raises heart rate and
 sweating during a stressful moment also raises them during an ordinary one.
 Ground truth is no longer a stressor an experimenter applied but whatever a
 nurse remembers to report when she has a moment. Most wearable stress studies
-avoid this by building a calm condition into the protocol. Drivers were
+avoid this by building an unstressed comparison condition into the protocol,
+which we call calm throughout. Drivers were
 recorded at rest as well as in traffic \cite{healey2005}, WESAD alternates
 stress with neutral and amusement conditions \cite{schmidt2018}, and studies of
 daily life have asked for ratings on a fixed schedule \cite{sano2013}. A dataset
@@ -96,20 +99,23 @@ without anyone noticing.
 
 In this dataset only 9.1\% of the 1{,}251.7 recorded hours falls inside a
 reported episode. The other 90.9\% is unlabelled, which is the situation
-self-supervised learning was built for. A model first learns the shape of
-ordinary physiology from all of the data, for example by filling in hidden
-stretches of signal, and is then trained on the few labelled examples. The
-approach is established in medicine \cite{krishnan2022}, mostly in imaging
-\cite{huang2023}, its methods for time series are mature \cite{zerveas2021,
-yue2021, nie2022}, and it has been applied to everyday wearable recordings
-\cite{spathis2020, tang2020}. Pretraining on this dataset was the experiment we
-set out to run.
+self-supervised learning was built for (Figure \ref{fig:chain}a). Among the
+methods we reviewed, two families dominate for time series. Masked
+reconstruction hides stretches of signal and trains a network to restore them
+\cite{zerveas2021, haresamudram2020}, and patch-based transformers carry the
+same idea into forecasting \cite{nie2022}. Contrastive learning instead pulls
+two views of one stretch together and pushes different stretches apart
+\cite{yue2021, tang2020}. Established in medicine \cite{krishnan2022}, mostly
+in imaging \cite{huang2023}, pretraining has reached free-living wearable data
+\cite{spathis2020} and, at the largest scale, 700{,}000 person-days of wrist
+movement \cite{yuan2024}. Pretraining on this dataset was the experiment we set
+out to run.
 
 Two things stood in the way. Pretraining can only be judged against a
 supervised baseline worth improving on, and building that baseline needs a calm
 class, which the data do not contain, because every survey entry marks an
-episode a nurse chose to flag. The calm class has to be assembled from
-unlabelled time, and assembling it carefully became most of the study.
+episode a nurse chose to flag. Assembling that class from unlabelled time, and
+assembling it carefully, became most of the study.
 
 The specific contributions of this paper are as follows. We show which signal
 the reports actually mark. We build a calm comparison group and test it with
@@ -125,18 +131,66 @@ wrong. Section \ref{sec:labels} asks whether the labels mark anything
 physiological, Section \ref{sec:negatives} builds the comparison group, Sections
 \ref{sec:baseline} and \ref{sec:pu} measure the baseline and the alternatives
 to it, and Section \ref{sec:ssl} tests a learned representation. Figure
-\ref{fig:chain} gives the argument in one line. Code to reproduce every number
+\ref{fig:chain}b gives the argument in one line. Code to reproduce every number
 is at \CodeURL.
 
 \begin{figure}[t]
 \centering
+\begin{tikzpicture}[>=stealth, font=\scriptsize,
+  win/.style={draw, fill=white, minimum width=0.78cm, minimum height=0.46cm,
+              inner sep=0pt},
+  blk/.style={draw, rounded corners=2pt, align=center, inner sep=2.5pt}]
+\newcommand{\squig}[2]{\draw[thick] plot[domain=-0.3:0.3, samples=25, smooth]
+  ({#1+\x}, {#2+0.1*sin(\x*1100)});}
+% panel frames
+\draw[rounded corners=3pt, fill=orange!7] (-6.75,-1.28) rectangle (-0.12,1.32);
+\draw[rounded corners=3pt, fill=violet!7] (0.12,-1.28) rectangle (6.75,1.32);
+\node[font=\small] at (-3.43,1.07) {Supervised learning};
+\node[font=\small] at (3.43,1.07) {Self-supervised pretraining};
+\node[font=\small] at (-6.45,1.07) {(a)};
+% supervised: labelled windows, model, prediction
+\foreach \x/\l/\c in {-6.05/stress/red!70!black, -5.15/calm/black!60,
+                      -4.25/stress/red!70!black} {
+  \node[win] at (\x,0.3) {}; \squig{\x}{0.3}
+  \node[text=\c] at (\x,-0.15) {\l};}
+\draw[->, thick] (-3.7,0.3) -- (-3.05,0.3);
+\node[blk, fill=orange!25, minimum width=1.1cm] at (-2.4,0.3) {model};
+\draw[->] (-1.82,0.3) -- (-1.5,0.3);
+\node[align=center] at (-0.95,0.3) {stress or\\calm?};
+\node at (-3.43,-0.95) {needs labelled windows of \emph{both} classes};
+% self-supervised step 1: unlabelled signal with a hidden stretch
+\node[anchor=west] at (0.3,0.5) {1. no labels};
+\draw[fill=white] (1.55,0.27) rectangle (3.55,0.73);
+\draw[thick] plot[domain=1.6:3.5, samples=60, smooth]
+  (\x, {0.5 + 0.1*sin(\x*1100)});
+\draw[fill=black!25] (2.35,0.27) rectangle (2.8,0.73);
+\node at (2.575,0.5) {?};
+\draw[->, thick] (3.65,0.5) -- (4.05,0.5);
+\node[blk, fill=violet!25, minimum width=1.2cm] (enc) at (4.7,0.5) {encoder};
+\draw[->] (5.32,0.5) -- (5.6,0.5);
+\node[align=center] at (6.15,0.5) {fills\\the gap};
+% step 2: a few labelled windows, reused encoder plus a small head
+\node[anchor=west] at (0.3,-0.4) {2. few labels};
+\node[win] at (2.1,-0.4) {}; \squig{2.1}{-0.4}
+\node[win] at (3.0,-0.4) {}; \squig{3.0}{-0.4}
+\draw[->, thick] (3.65,-0.4) -- (4.05,-0.4);
+\node[blk, fill=violet!25, minimum width=1.2cm] (enc2) at (4.7,-0.4)
+  {encoder\\[-1pt]+ head};
+\draw[->, dashed] (enc) -- (enc2);
+\draw[->] (5.32,-0.4) -- (5.6,-0.4);
+\node[align=center] at (6.15,-0.4) {stress or\\calm?};
+\node at (3.43,-1.02) {needs labels only for the last step};
+\end{tikzpicture}
+
+\vspace{3pt}
 \begin{tikzpicture}[
-  q/.style={draw, rounded corners=2pt, align=center, text width=1.93cm,
-            minimum height=1.75cm, inner sep=2.5pt, font=\scriptsize,
+  q/.style={draw, rounded corners=2pt, align=center, text width=1.84cm,
+            minimum height=1.42cm, inner sep=2pt, font=\scriptsize,
             execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
   >=stealth, node distance=0.21cm]
 \node[q] (a) {Do the reports mark a real change?\\[3pt]\textit{Yes, in skin
   conductance only}};
+\node[font=\small, left=0.08cm of a] {(b)};
 \node[q, right=of a] (b) {Can calm be built from unlabelled time?\\[3pt]
   \textit{Yes, and it passes checks for movement and time}};
 \node[q, right=of b] (c) {How well does a simple model do?\\[3pt]
@@ -148,14 +202,18 @@ is at \CodeURL.
   at chance}};
 \foreach \x/\y in {a/b, b/c, c/d, d/e, e/f} \draw[->] (\x) -- (\y);
 \end{tikzpicture}
-\caption{The argument as six questions, in the order of Sections
-\ref{sec:labels} to \ref{sec:ssl}. Each answer rules out one explanation for the
-final result. Every result counts episodes (138, from 10 nurses) or nurses,
-never the 24{,}334 windows, which are not independent of one another.}
+\caption{(a) Supervised learning needs labelled examples of stress and of calm.
+Self-supervised pretraining first learns the shape of ordinary physiology from
+unlabelled signal, here by filling in a hidden stretch, then reuses that encoder
+with a few labels. (b) The argument as six questions, in the
+order of Sections \ref{sec:labels} to \ref{sec:ssl}. Each answer rules out one
+explanation for the final result. Every result counts episodes (138, from 10
+nurses) or nurses, never the 24{,}334 windows, which are not independent of one
+another.}
 \label{fig:chain}
 \end{figure}
 
-\section{Data, units, and what survives}
+\section{Data, units, and the final cohort}
 \label{sec:data}
 
 We use the original Dryad deposit rather than the merged files in wide
@@ -183,7 +241,7 @@ labelled episode is shorter than two minutes, a five-minute window would discard
 falls inside a high-severity episode, and as calm only if it passes Section
 \ref{sec:negatives}. Every other window is left out rather than called calm.
 
-\paragraph{How we measure success.} AUC is the probability that the model scores
+\paragraph{Measuring success.} AUC is the probability that the model scores
 a randomly chosen stressed window above a randomly chosen calm one, so $0.5$ is a
 coin flip and $1.0$ is perfect. A hospital needs a different number, the share
 of stress episodes caught for a given number of false alarms. We count an
@@ -197,7 +255,7 @@ that trigger it, which does not depend on the mix, and convert. An hour of wear
 holds 28.1 calm windows, so one false alarm per hour is a false positive rate of
 $0.0356$.
 
-\paragraph{What we remove.} Exclusions run in a fixed order, because the order
+\paragraph{Exclusions.} Exclusions run in a fixed order, because the order
 changes the result. Measuring session length before removing off-wrist time
 keeps 517 sessions, and measuring it after keeps 504. We drop short sessions,
 off-wrist time, sessions with a dead skin-conductance sensor, unrated reports,
@@ -208,8 +266,8 @@ relative to their median of 0.44 to 0.72 against 1.04 to 5.14 for the other
 eleven, and no overlap between the two groups.
 
 \begin{table}[t]
-\caption{What the study is left with. Each row removes something for a stated
-reason, and the count is what the next stage works on. Only the two bold totals
+\caption{The cohort after each exclusion. Each row removes something for a
+stated reason, and its count is the input to the next stage. Only the two bold totals
 measure how much evidence there is.}
 \label{tab:attrition}
 \centering
@@ -237,7 +295,7 @@ Nurses                        & as deposited                     & 15 \\
 \end{tabular}
 \end{table}
 
-What remains is 10 nurses, 24{,}334 windows and 138 high-severity episodes
+Ten nurses, 24{,}334 windows and 138 high-severity episodes remain
 (Table \ref{tab:attrition}). The window count measures computation rather than
 evidence, because neighbouring windows from one person's day are far from
 independent. The sample size is 138 for catching an episode and 10 for working
@@ -277,7 +335,7 @@ $0.64\,\mu$S sits on a baseline of $0.68\,\mu$S, roughly a doubling. Heart rate
 rose in 48.6\% of episodes, which is what a coin flip gives (Table
 \ref{tab:onset}).
 
-\paragraph{Why we report medians.} The mean shift in skin conductance is $+9.75$
+\paragraph{Medians rather than means.} The mean shift in skin conductance is $+9.75$
 scaled units, and 63\% of that comes from five of the 140 episodes. The cause is
 arithmetic. The scaling divides by the spread of the recent signal, which is
 close to zero on flat stretches, and the largest single value reached $+1600$
@@ -460,25 +518,22 @@ $\PUtunedReclo$ to $\PUtunedRechi$, no better than the fixed setting. In 27 of
 the 40 folds it chose the largest learning rate and strongest weight decay we
 offered, trained for a median of $\PUmedianEpochs$ passes over the data.
 
-Two findings deserve a note. The curated group beat the naive one by $0.073$
-AUC. That comparison usually exposes inflation, because naive calm windows
-include off-shift and sleeping time, which makes the task easy. Here the effect
-points the other way. The likely reason is the thirty-minute buffer, since naive
-calm windows include moments right next to episodes that look like stress and
-act as wrong labels. We have not separated the buffer from the same-day rule, so
-this is a likely explanation rather than a shown one. Second, raising $\pi$ in
-the fixed-setting runs lifts AUC from $0.662$ to $0.717$, a trend one could
-present as promising, while episode recall stays between $0.044$ and $0.065$.
+Two findings deserve a note. Usually a naive calm group inflates results,
+because off-shift and sleeping time make the task easy, yet here the curated
+group beat it by $0.073$ AUC. Naive calm windows include moments right beside
+episodes, which look like stress and act as wrong labels, so the thirty-minute
+buffer is the likely cause, though we have not separated it from the same-day
+rule. Second, raising $\pi$ lifts AUC from $0.662$ to $0.717$ while episode
+recall stays between $0.044$ and $0.065$.
 
 \section{Does a learned representation help?}
 \label{sec:ssl}
 
-The rule above tested how the labels are used, meaning whether an unlabelled
-window is called calm, weighted by an assumed share, or left out. This section
-tests the representation, meaning what the model reads in place of the raw
-signal, so far the 18 hand-crafted features. Here a network learns its own. A
-negative result on one of these questions does not settle the other, so we ran
-this section although the rule had not been met.
+Section \ref{sec:pu} varied how the labels are used. This section varies the
+representation, the input the model reads in place of the raw signal, which so
+far has been 18 hand-crafted features; here a network learns its own. Since a
+negative result on one question does not settle the other, we ran this section
+although the rule had not been met.
 
 We trained a small convolutional encoder by masked reconstruction
 \cite{haresamudram2020}. Stretches of 30 to 120 seconds were hidden and the
@@ -498,13 +553,10 @@ at 4 Hz, the native rate of skin conductance and temperature. The 4 Hz encoder
 has two extra layers so that it still sees about a minute of signal, which
 leaves the input rate as the only difference between the two. The corpus holds
 \OneHzHours\ usable hours at 1 Hz and \FourHzHours\ at 4 Hz, or \FourHzWindows\
-two-minute windows. Both encoders
-saw every nurse during pretraining, including the one later held out for
-testing, an advantage a new nurse would not provide, so the results are best
-read as favourable to pretraining at each rate. The largest wearable
-self-supervision study pretrains on 700{,}000 person-days \cite{yuan2024},
-against about 52 here, so a null result at this scale does not settle the
-approach.
+two-minute windows. Because both encoders saw every nurse, including the one
+later held out for testing, the results favour pretraining at each rate. At
+about 52 person-days against 700{,}000 in the largest wearable study
+\cite{yuan2024}, a null result here does not settle the approach.
 
 \paragraph{Does the encoder learn identity?} A model that can tell who is
 wearing the sensor can score well without detecting stress. We checked this
@@ -559,26 +611,23 @@ saving in labels would produce. The probe on the frozen encoder fell below the
 untrained network at every count. \FourHzResult Every version at either rate stays more than a tenth of
 AUC below the hand-crafted baseline.
 
-\paragraph{Severity, which needs no calm group.} The detection results could in
-principle be blamed on our calm group. Severity cannot, because it compares
-reported episodes with one another. It uses 186 episodes, more than the 138 used
-for detection, because it keeps low- and medium-severity episodes and needs no
-calm windows. We fitted two cumulative yes-or-no models rather than a three-way
+\paragraph{Severity, which needs no calm group.} Unlike detection, severity
+cannot be blamed on our calm group, because it compares reported episodes with
+one another. It uses 186 episodes, more than the 138 used for detection, since
+it keeps low- and medium-severity ones. We fitted two cumulative yes-or-no models rather than a three-way
 classifier, because there are only 14 medium-severity episodes and six of the ten
 nurses have none, and because people use the rating scale differently. Both sit
 at chance, $0.496$ for anything above low and $0.542$ for high, with per-nurse
-values from $0.300$ to $0.808$. Severity is not a stand-in for episode length
-either, since its correlation with duration is $-0.03$ and $-0.06$, neither
-significant. The one task that does not depend on our construction fails too,
+values from $0.300$ to $0.808$. Nor does severity track episode length, with
+correlations of $-0.03$ and $-0.06$, neither significant. The one task that does not depend on our construction fails too,
 which rules the construction out as the explanation for the rest.
 
 \section{Discussion}
 \label{sec:disc}
 
 Two results are encouraging. The reports mark a real physiological change,
-which retrospective self-report did not guarantee, and it appears in skin
-conductance at the moment a nurse says stress began. And a calm group assembled
-from unlabelled time passes every test we built to break it. Three results
+visible in skin conductance at the moment a nurse says stress began, and a calm
+group assembled from unlabelled time passes every test we built to break it. Three results
 temper that. The baseline catches one episode in ten at one false alarm per
 hour, which is not a usable detector. Nothing we tried moved it, not a second
 learner, not three treatments of the labels including a tuned one, and not a
@@ -590,40 +639,36 @@ How large an effect could this design have seen? With 138 episodes, a test at
 the 5\% level has an 80\% chance of detecting a rise in episode recall from
 10.6\% to \PowerRecall\%, and the 95\% interval around the baseline's own
 recall runs from \RecallCILo\% to \RecallCIHi\%. A smaller gain, including the
-7.2-point threshold we set in advance, could have gone unnoticed. The
-alternatives did not fall just short of it, however. Each landed below the
-baseline, which a lack of power does not explain, and no pretrained network beat
-the untrained one by more than repeated runs of the same network differ.
+7.2-point threshold we set in advance, could have gone unnoticed. Yet the
+alternatives did not fall just short. Each landed below the baseline, which low
+power cannot explain, and no pretrained network beat the untrained one by more
+than repeated runs differ.
 
 These results come from ten nurses in one hospital, and a much larger
-pretrained model might behave differently. What they do show is that on data
-collected by asking people to flag episodes, every result depends on a calm group
-the researcher has to construct, and better modelling does not remove that
-dependence. A study of this kind should record calm periods explicitly. That
-costs little at collection time and decides whether later comparisons can be
-interpreted, whereas the choice of model can be revisited at any time.
+pretrained model might behave differently. They do show that on data collected
+by asking people to flag episodes, every result depends on a calm group the
+researcher has to construct, and better modelling does not remove that
+dependence. A study of this kind should record calm periods explicitly, which
+costs little at collection time and, unlike the choice of model, cannot be
+revisited later.
 
-This bears on the published $F_1$ of $0.99$ \cite{mathur2024}. Another group's
-protocol cannot be diagnosed from a published summary, so we note the difference
-without assigning a cause, and we release our protocol and code so the
-comparison can be made.
+This bears on the published $F_1$ of $0.99$ \cite{mathur2024}. A published
+summary cannot reveal another group's protocol, so we note the difference
+without assigning a cause and release our code so the comparison can be made.
 
 \section{Limitations}
 
 The cohort is 10 of 15 female nurses at one hospital during a pandemic, so the
-results may not hold elsewhere. Calm windows are constructed, so we do not report
-precision, since a window the model flags may be a false alarm or an unreported
+results may not hold elsewhere. Because calm windows are constructed, we do not
+report precision, as a flagged window may be a false alarm or an unreported
 episode. The share of hidden stress in unlabelled time cannot be identified and
 is bracketed. The PU learner was tuned against curated calm windows, the only
 negatives available. We searched two learners and one hand-crafted feature set.
 Thirty-three rated episodes have no sensor coverage and are absent from every
 result. The floor and clip used in scaling are chosen rather than derived, and
-were varied. Ten nurses is too few for fine comparisons, so we report spreads
-rather than significance tests between methods. The severity analysis rests on
-14 medium-severity episodes. We tried one encoder design and one pretext task.
-Both encoders saw every nurse during pretraining,
-so the label-efficiency results favour pretraining, and pretraining separately
-inside each fold, which costs ten times the computation, remains to be done.
+were varied. We tried one encoder design and one pretext task, and pretraining
+separately inside each fold, which costs ten times the computation, remains to
+be done.
 
 \section{Conclusion}
 
