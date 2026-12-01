@@ -35,7 +35,7 @@ calm group, is also at chance.
 
 \section{Introduction}
 
-\textbf{Stress on the ward.} Stress among nurses is linked to burnout, staff leaving and mistakes in patient
+Stress among nurses is linked to burnout, staff leaving and mistakes in patient
 care, and it is the reason the dataset we use was collected \cite{hosseini2022}.
 It is usually measured with questionnaires completed after the fact, which
 depend on memory and cannot say when in a shift the stress happened.
@@ -43,7 +43,7 @@ Wrist-worn sensors offer a continuous alternative, recording heart rate, skin
 temperature, movement and skin conductance, which rises with sweating driven by
 the nervous system's stress response rather than by choice.
 
-\textbf{From the laboratory to the ward.} Moving that measurement from a
+Moving that measurement from a
 laboratory onto a hospital ward changes the problem. The wrist moves constantly, and the exertion that raises heart rate and
 sweating during a stressful moment also raises them during an ordinary one.
 Ground truth is no longer a stressor an experimenter applied but whatever a
@@ -59,7 +59,7 @@ $F_1$ of $0.99$ \cite{mathur2024}. We find nothing close, and every step from
 raw data to a reported figure is a place where a number can be inflated
 unnoticed.
 
-\textbf{Self-supervised learning.} In this dataset only 9.1\% of the
+In this dataset only 9.1\% of the
 1{,}251.7 recorded hours falls inside a reported episode. The other 90.9\% is unlabelled, which is the situation
 self-supervised learning was built for (Figure \ref{fig:chain}a). Among the
 methods we reviewed, two families dominate for time series. Masked
@@ -73,13 +73,24 @@ in imaging \cite{huang2023}, pretraining has reached free-living wearable data
 movement \cite{yuan2024}. Pretraining on this dataset was the experiment we set
 out to run.
 
-\textbf{The missing calm class.} Pretraining can only be judged against a
+Three findings from the wider literature frame the study. A scoping review of 74
+studies of wrist-worn skin conductance found that most were run on healthy
+volunteers in laboratories, and named field studies of relevant populations in
+care settings as the missing piece \cite{klimek2023}. A benchmark across five
+datasets found that models built on hand-crafted features outperform end-to-end
+deep networks \cite{liu2026}. And a validation of the wristband used here found
+that its skin conductance did not track a finger sensor and that its accuracy
+fell with movement and stress \cite{menghini2019}, which caps what any model can
+recover. Ours is the kind of field study the review asks for, and its result
+agrees with the benchmark.
+
+Pretraining can only be judged against a
 supervised baseline worth improving on, and that baseline needs a calm class the
 data do not contain, since every survey entry marks an episode a nurse chose to
 flag. Assembling that class carefully from unlabelled time became most of the
 study.
 
-\textbf{Contributions and outline.} The specific contributions of this
+\textbf{Contributions.} The specific contributions of this
 paper are as follows. We show which signal
 the reports actually mark. We build a calm comparison group and test it with
 checks designed to catch it leaking movement or time of day. We measure a
@@ -192,7 +203,7 @@ universal time, 50 of 245 do (20.4\%). Read as local time with daylight saving,
 212 do (86.5\%). Thirty-three reports match no recording either way and are set
 aside.
 
-\paragraph{The unit of prediction.} The model reads the signal in two-minute
+The model reads the signal in two-minute
 windows placed end to end, so a thirty-minute episode spans fifteen windows. No
 labelled episode is shorter than two minutes, a five-minute window would discard
 15 episodes, and two minutes is long enough for short-term heart measures
@@ -214,7 +225,7 @@ that trigger it, which does not depend on the mix, and convert. An hour of wear
 holds 28.1 calm windows, so one false alarm per hour is a false positive rate of
 $0.0356$.
 
-\paragraph{Exclusions.} Exclusions run in a fixed order, because the order
+Exclusions run in a fixed order, because the order
 changes the result. Measuring session length before removing off-wrist time
 keeps 517 sessions, and measuring it after keeps 504. We drop short sessions,
 off-wrist time, sessions with a dead skin-conductance sensor, unrated reports,
@@ -294,7 +305,7 @@ $0.64\,\mu$S sits on a baseline of $0.68\,\mu$S, roughly a doubling. Heart rate
 rose in 48.6\% of episodes, which is what a coin flip gives (Table
 \ref{tab:onset}).
 
-\paragraph{Medians rather than means.} The mean shift in skin conductance is $+9.75$
+The mean shift in skin conductance is $+9.75$
 scaled units, and 63\% of that comes from five of the 140 episodes. The cause is
 arithmetic. The scaling divides by the spread of the recent signal, which is
 close to zero on flat stretches, and the largest single value reached $+1600$
@@ -416,7 +427,7 @@ caught at any usable setting, and one scores below chance at $0.388$.
 Per-nurse AUC runs from $0.388$ to $0.885$, so we report each nurse rather than
 an average (Appendix \ref{app:perfold}).
 
-\paragraph{Two controls.} To check that the setup does not invent its own
+To check that the setup does not invent its own
 signal, we shuffled the labels within each nurse \PermN\ times and repeated the
 whole pipeline each time. The shuffled runs average $\PermMean \pm \PermSd$ with
 a highest value of $\PermMax$. The real score is higher than every one of them,
