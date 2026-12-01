@@ -1,0 +1,2 @@
+hz,seed,episodes,arm,AUC,episode recall,sec
+4,0,25,finetune,0.633,0.0741,1254

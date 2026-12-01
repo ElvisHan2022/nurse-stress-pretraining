@@ -264,6 +264,8 @@ def main():
                         continue
                     oof[te] = fit_arm(X[tr], M.label.values[tr], X[te], arm,
                                       seed=seed)
+                    if arm != "probe":
+                        print(f"    fold {held} done ({time.time()-t0:.0f}s)", flush=True)
                 ok = np.isfinite(oof)
                 auc = roc_auc_score(M.label.values[ok], oof[ok])
                 rec = episode_recall(M.label.values[ok], oof[ok],

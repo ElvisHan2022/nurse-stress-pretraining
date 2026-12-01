@@ -144,7 +144,7 @@ done4 = sorted(gains[4])
 if done4 == [25, 138]:
     M["FourHzFtWhere"] = "at the two ends of the range, 25 episodes and all of them"
 elif done4:
-    M["FourHzFtWhere"] = " and ".join("all episodes" if n == 138 else f"{n} episodes"
+    M["FourHzFtWhere"] = " and ".join("with all episodes" if n == 138 else f"at {n} episodes"
                                       for n in done4)
 if done4:
     ft = [gains[4][n][0] for n in done4]

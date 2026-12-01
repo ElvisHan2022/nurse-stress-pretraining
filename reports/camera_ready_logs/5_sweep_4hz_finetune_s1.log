@@ -5,3 +5,4 @@ PHASE 5 - LABEL EFFICIENCY AT 4 Hz, SEEDS [1]
 
 labelled windows (3200, 480, 5), 10 participants, 1503 positive
 episodes represented: 135
+  seed 1   25 episodes  finetune   AUC 0.6038  recall 0.0741  (40683s)

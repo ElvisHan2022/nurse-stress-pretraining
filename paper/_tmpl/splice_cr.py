@@ -43,7 +43,7 @@ preamble = r"""\documentclass{article}
 \usetikzlibrary{positioning}
 
 \input{numbers_cr}
-\newcommand{\CodeURL}{\PEND{\url{https://github.com/ElvisHan2022/nurse-stress-pretraining}}}
+\newcommand{\CodeURL}{\url{https://github.com/ElvisHan2022/nurse-stress-pretraining}}
 
 \title{Pretraining and Self-Supervised Learning for Detecting Nurse Stress from Wearables}
 

@@ -12,13 +12,13 @@
 \newcommand{\PUtunedReclo}{0.022}
 \newcommand{\PUtunedRechi}{0.058}
 \newcommand{\PUmedianEpochs}{245}
-\newcommand{\SweepMaxRange}{0.040}
+\newcommand{\SweepMaxRange}{0.053}
 \newcommand{\SweepBestGain}{0.010}
 \newcommand{\SweepOneLo}{0.619}
 \newcommand{\SweepOneHi}{0.657}
 \newcommand{\SweepOneSeeds}{3}
-\newcommand{\SweepFourLo}{0.610}
-\newcommand{\SweepFourHi}{0.640}
+\newcommand{\SweepFourLo}{0.606}
+\newcommand{\SweepFourHi}{0.657}
 \newcommand{\SweepFourSeeds}{3}
 \newcommand{\FourHzProbe}{15.4}
 \newcommand{\FourHzLift}{2.3}
@@ -32,10 +32,10 @@ Positive-unlabelled & 0.05 & 0.662 & 0.043 & 0.699 & 0.022 \\
 Positive-unlabelled & 0.10 & 0.693 & 0.065 & 0.712 & 0.058 \\
 Positive-unlabelled & 0.20 & 0.713 & 0.051 & 0.697 & 0.051 \\
 Positive-unlabelled & 0.30 & 0.717 & 0.058 & 0.704 & 0.058 \\}
-\newcommand{\SSLRows}{25 & 0.619 & 0.635 & 0.629 & 0.610 & --- & --- \\
+\newcommand{\SSLRows}{25 & 0.619 & 0.635 & 0.629 & 0.610 & 0.617 & 0.606 \\
 50 & 0.628 & 0.642 & 0.631 & 0.626 & --- & --- \\
 100 & 0.645 & 0.657 & 0.651 & 0.639 & --- & --- \\
-All & 0.645 & 0.655 & 0.652 & 0.640 & --- & --- \\}
+All & 0.645 & 0.655 & 0.652 & 0.640 & 0.647 & 0.657 \\}
 \newcommand{\OneHzHours}{1{,}238}
 \newcommand{\EpisodesOne}{136}
 \newcommand{\EpisodesFour}{135}
@@ -43,15 +43,15 @@ All & 0.645 & 0.655 & 0.652 & 0.640 & --- & --- \\}
 \newcommand{\GainOneFtHi}{0.010}
 \newcommand{\GainOnePrLo}{-0.010}
 \newcommand{\GainOnePrHi}{-0.003}
-\newcommand{\GainFourFtLo}{\PEND{?}}
-\newcommand{\GainFourFtHi}{\PEND{?}}
-\newcommand{\GainFourPrLo}{\PEND{?}}
-\newcommand{\GainFourPrHi}{\PEND{?}}
+\newcommand{\GainFourFtLo}{-0.010}
+\newcommand{\GainFourFtHi}{0.010}
+\newcommand{\GainFourPrLo}{-0.017}
+\newcommand{\GainFourPrHi}{0.003}
 \newcommand{\ScratchOneSpread}{0.040}
-\newcommand{\ScratchFourSpread}{\PEND{?}}
+\newcommand{\ScratchFourSpread}{0.053}
 \newcommand{\PowerRecall}{23.2}
 \newcommand{\RecallCILo}{6.2}
 \newcommand{\RecallCIHi}{17.3}
-\newcommand{\FourHzFtWhere}{at 25 episodes and with all of them}
-\newcommand{\FourHzResult}{\PEND{4 Hz fine-tuned runs still running.}}
-\newcommand{\FourHzFigure}{\PEND{pending}}
+\newcommand{\FourHzFtWhere}{at the two ends of the range, 25 episodes and all of them}
+\newcommand{\FourHzResult}{At 4 Hz the fine-tuned network differed from the untrained one by $-0.010$ to $0.010$ and the probe by $-0.017$ to $0.003$, so the extra detail in the native signal did not change the picture.}
+\newcommand{\FourHzFigure}{No, at 1 Hz or 4 Hz}
