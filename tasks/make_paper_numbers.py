@@ -157,7 +157,7 @@ if done4:
     M["FourHzResult"] = (
         f"At 4 Hz the fine-tuned network differed from the untrained one by {span(ft)} "
         f"and the probe by {span(pr_)}, "
-        + ("so the extra detail in the native signal did not change the picture."
+        + ("and the 4 Hz input did not change this pattern."
            if small else
            r"\PEND{larger than repeated runs differ: abstract, discussion and "
            r"conclusion must be revised}."))
